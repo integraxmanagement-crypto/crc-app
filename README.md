@@ -65,7 +65,7 @@ La publicación es **automática**: cada vez que se sube un cambio a la rama `ma
 ### Cómo se ingresa
 - Pantalla de ingreso: **tipo de documento** (DNI, carnet de extranjería o pasaporte), **número** y **contraseña**. Sin correo ni teléfono.
 - Supabase exige un correo por cuenta; CRC usa uno **interno** armado con el documento, por ejemplo `dni-12345678@usuarios.crc.invalid`. La terminación `.invalid` está reservada (norma RFC 2606): nunca recibe correos. La persona nunca lo ve.
-- No hay registro libre: las cuentas las crea el **dueño de la plataforma** (administradores) o el **administrador de la empresa** (gestores y usuarios), con una **contraseña inicial al azar de 12 caracteres** que se muestra una sola vez y se debe cambiar en el primer ingreso.
+- No hay registro libre: las cuentas las crea el **dueño de la plataforma** (administradores) o el **administrador de la empresa** (gestores y usuarios), con una **contraseña inicial al azar de 10 caracteres** (letras y números con un guion al medio, fácil de teclear; desde el 14/11/2026) que se muestra una sola vez y se debe cambiar en el primer ingreso.
 - Si el documento no existe o la contraseña está mal, el mensaje es el mismo: "Documento o contraseña incorrectos."
 
 ### Reglas de contraseña (las revisa el servidor)
@@ -158,7 +158,7 @@ Se mantienen los 3 roles de acceso: **administrador**, **gestor** (equipo SSO) y
 - **Restablecer en bloque** (al final de *Usuarios* de cada empresa): contraseñas nuevas para todos los roles elegidos, que se muestran **una sola vez**. En la app la pantalla la ve solo el dueño. Desde el 05/11/2026 el servidor también lo permite al administrador general y al de sede, solo en su empresa y solo sobre las personas a las que podrían dar contraseña una por una (falta mostrarles la pantalla en una próxima versión de la app).
 
 ### Reglas
-- **Contraseña nueva:** 12 caracteres al azar, se muestra una sola vez, obliga a cambiarla al ingresar y cierra las sesiones abiertas de esa persona. Queda anotado quién la dio y cuándo en `contrasenas_dadas` (sin la contraseña). El administrador solo la da a gestores y usuarios de su empresa; a un administrador solo se la da el dueño. Sin recuperación por correo.
+- **Contraseña nueva:** 10 caracteres al azar (como `Tkm4x-Rp7w`), se muestra una sola vez, obliga a cambiarla al ingresar y cierra las sesiones abiertas de esa persona. Queda anotado quién la dio y cuándo en `contrasenas_dadas` (sin la contraseña). El administrador solo la da a gestores y usuarios de su empresa; a un administrador solo se la da el dueño. Sin recuperación por correo.
 - **Administradores:** puede haber varios por empresa; solo el dueño los crea. Nadie se cesa a sí mismo, y **no se puede cesar ni quitar el rol al único administrador activo** de una empresa (tampoco el dueño): primero se crea otro.
 - **Quién ve qué** sigue igual que en la 3.1: el administrador ve nombres y documento (también de los cesados); el gestor, nombres, puesto y área; el usuario, solo lo suyo.
 - **Borrado a los 90 días:** la tarea programada `borrar-intentos-90-dias` (pg_cron, incluido en Supabase) corre todos los días a las 03:15 de Lima.
@@ -185,7 +185,7 @@ Para dar de alta (o actualizar) a muchas personas a la vez. La usan el administr
 - Las personas se reconocen por **tipo + número de documento** (no por el nombre). Si el mismo número existe con otro tipo, es error (posible error de tipeo).
 - Quien ya existe en la empresa se **actualiza** (nombre, fecha de ingreso, puesto, unidad, rol gestor/usuario) y **conserva su contraseña**. Los **administradores nunca se tocan** ni pueden venir en el Excel.
 - Quien estaba cesado en esa empresa solo se **reactiva si se marca** la casilla. Quien está activo en otra empresa es error (sin decir cuál).
-- Las personas nuevas reciben una **contraseña inicial** de 12 caracteres que se muestra **una sola vez** en la **hoja de entrega**: al imprimir sale una lista de control para firmar (sin contraseñas) y una tarjeta recortable por persona.
+- Las personas nuevas reciben una **contraseña inicial** de 10 caracteres que se muestra **una sola vez** en la **hoja de entrega**: al imprimir sale una lista de control para firmar (sin contraseñas) y una tarjeta recortable por persona.
 - **«Por revisar»:** nadie se cesa solo. En *Usuarios* aparece un aviso y el filtro *Por revisar*; en cada persona, «Sí, sigue en la empresa» o «No, confirmar cese» (el cese de siempre, con la regla del último administrador). La marca se quita sola si la persona vuelve a aparecer en un Excel o si se cesa.
 - Cada carga queda en `cargas_personal`: quién, cuándo y cuántas (nuevas, altas, actualizadas, reactivadas, sin cambios, por revisar). **Nunca** contraseñas, nombres ni el archivo.
 

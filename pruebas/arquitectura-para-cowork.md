@@ -143,7 +143,7 @@ Los Excel de carga de personal **no se suben ni se guardan**: se leen en el equi
 4. **Bloqueo:** 5 fallos con el mismo documento en 15 minutos bloquean ese documento 15 minutos (aunque no exista); 30 fallos desde la misma dirección de internet la bloquean 15 minutos. El mensaje de error es siempre el mismo («Documento o contraseña incorrectos»).
 5. La contraseña no se guarda tal cual en Supabase: se guarda una versión transformada con un secreto del servidor (`CRC_PIMIENTA`). Así nadie puede saltarse el bloqueo probando contraseñas directo contra Supabase.
 6. Al abrir la sesión, el **portero** (`portero_ingreso`) revisa que la persona tenga un vínculo activo con una empresa activa; si no, ve «Tu cuenta está inhabilitada».
-7. **Primer ingreso:** las cuentas nacen con una contraseña al azar de 12 caracteres que se muestra una sola vez; la app obliga a cambiarla antes de hacer cualquier otra cosa. Lo mismo pasa cuando un administrador da una contraseña nueva, y cuando vence la contraseña de un administrador (90 días, si la empresa tiene la caducidad encendida).
+7. **Primer ingreso:** las cuentas nacen con una contraseña al azar de 10 caracteres (letras y números con un guion al medio) que se muestra una sola vez; la app obliga a cambiarla antes de hacer cualquier otra cosa. Lo mismo pasa cuando un administrador da una contraseña nueva, y cuando vence la contraseña de un administrador (90 días, si la empresa tiene la caducidad encendida).
 8. Reglas de contraseña nueva (las revisa el servidor): 8 a 64 caracteres, con minúscula, mayúscula, número y símbolo; sin el número de documento; sin secuencias, repeticiones ni palabras comunes.
 9. Los intentos se borran solos a los 90 días (tarea diaria a las 03:15 de Lima).
 

@@ -34,7 +34,7 @@ seccion('2. Funciona normal cuando hay una candidata buena')
   comprobar('La candidata que contiene el documento se rechaza (y se sigue probando)', (() => { let n = 0; const x = generarContrasenaInicial('12345678', { candidata: () => (++n === 1 ? 'Zq12345678-x' : buena) }); return x === buena && n === 2 })())
 }
 
-seccion('3. La generación al azar de siempre sigue igual')
+seccion('3. La generación al azar (10 caracteres desde el 14/11/2026)')
 {
   const hechas = new Set()
   let todasValidas = true
@@ -43,10 +43,10 @@ seccion('3. La generación al azar de siempre sigue igual')
     const c = generarContrasenaInicial('43000091')
     hechas.add(c)
     if (validarContrasena(c, '43000091') !== null) todasValidas = false
-    if (c.length !== 12) largoOk = false
+    if (!/^[A-HJ-NP-Za-km-z2-9]{5}-[A-HJ-NP-Za-km-z2-9]{4}$/.test(c)) largoOk = false
   }
   comprobar('300 contraseñas al azar: todas cumplen las reglas', todasValidas)
-  comprobar('Todas de 12 caracteres', largoOk)
+  comprobar('Todas de 10 caracteres, fáciles de teclear: 5 letras o números, un guion y 4 más', largoOk)
   comprobar('No se repite ninguna', hechas.size === 300, String(hechas.size))
 }
 

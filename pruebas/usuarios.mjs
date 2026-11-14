@@ -169,7 +169,7 @@ seccion('4. La contraseña nueva se muestra una sola vez, obliga a cambiarla y c
   const r = await llamarFuncion(adminA, 'dar-contrasena', { persona_id: a3.persona_id })
   const nueva = r.datos?.contrasena
   comprobar('ADMIN_A da una contraseña nueva a un usuario de su empresa', r.estado === 200 && typeof nueva === 'string', `${r.estado}`)
-  comprobar('La contraseña nueva tiene 12 caracteres', nueva?.length === 12)
+  comprobar('La contraseña nueva tiene 10 caracteres', nueva?.length === 10)
 
   const renovar = await antes.c.auth.refreshSession()
   comprobar('La sesión que tenía abierta queda cerrada', Boolean(renovar.error), renovar.error?.message)
@@ -208,7 +208,7 @@ seccion('4. La contraseña nueva se muestra una sola vez, obliga a cambiarla y c
   // En bloque (solo el dueño), en la empresa C, que no usan las demás pruebas.
   const bloque = await llamarFuncion(dueno, 'dar-contrasena', { empresa_id: C.id, roles: ['gestor'] })
   const lista = bloque.datos?.resultados ?? []
-  comprobar('El dueño restablece en bloque los gestores de C', bloque.estado === 200 && lista.length > 0 && lista.every((x) => x.contrasena?.length === 12 && x.rol === 'gestor'), `${lista.length} cuentas`)
+  comprobar('El dueño restablece en bloque los gestores de C', bloque.estado === 200 && lista.length > 0 && lista.every((x) => x.contrasena?.length === 10 && x.rol === 'gestor'), `${lista.length} cuentas`)
   const sinAdmin = lista.every((x) => x.rol !== 'admin_empresa')
   comprobar('El restablecimiento en bloque respeta los roles elegidos', sinAdmin)
 }

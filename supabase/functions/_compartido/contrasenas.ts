@@ -1,9 +1,11 @@
 // Reglas de contraseña de CRC (aprobadas el 22/10/2026). Se aplican en el servidor: nadie se las salta desde la app.
 
 // Sin letras ni números que se confunden al dictarlos o copiarlos: 0/O, 1/l/I.
-// Símbolos fáciles de encontrar en el teclado del celular.
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#%+-!?'
-const LARGO_INICIAL = 12
+// Desde el 14/11/2026 la contraseña inicial es fácil de teclear en el celular: letras y números,
+// con UN solo símbolo (un guion al medio). Forma: 5 caracteres, guion, 4 caracteres (10 en total).
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+const TRAMOS_INICIAL = [5, 4]
+const SEPARADOR = '-'
 
 // Requisitos fijados en el panel de Supabase (22/10/2026): minúscula, mayúscula, número y símbolo.
 // Se revisan igual que Supabase (letras sin tilde y su lista de símbolos) para dar un mensaje claro antes.
@@ -18,22 +20,25 @@ const REQUISITOS: [RegExp | ((c: string) => boolean), string][] = [
 /** Intentos como máximo para dar con una contraseña inicial válida (05/11/2026). Casi siempre basta el primero. */
 export const INTENTOS_MAXIMOS_CONTRASENA = 50
 
-/** Una contraseña al azar de 12 caracteres (puede no cumplir las reglas: quien la pide la revisa). */
+/** Una contraseña al azar de 10 caracteres, como «Tkm4x-Rp7w» (puede no cumplir las reglas: quien la pide la revisa). */
 function claveAlAzar(): string {
-  let clave = ''
+  const total = TRAMOS_INICIAL.reduce((a, n) => a + n, 0)
+  let letras = ''
   // Muestreo con rechazo: cada carácter tiene exactamente la misma probabilidad.
   const limite = 256 - (256 % ALFABETO.length)
-  while (clave.length < LARGO_INICIAL) {
+  while (letras.length < total) {
     const bytes = crypto.getRandomValues(new Uint8Array(32))
     for (const b of bytes) {
-      if (b < limite && clave.length < LARGO_INICIAL) clave += ALFABETO[b % ALFABETO.length]
+      if (b < limite && letras.length < total) letras += ALFABETO[b % ALFABETO.length]
     }
   }
-  return clave
+  let desde = 0
+  return TRAMOS_INICIAL.map((n) => letras.slice(desde, (desde += n))).join(SEPARADOR)
 }
 
 /**
- * Contraseña inicial al azar (12 caracteres, ~72 bits). Se muestra una sola vez y nunca se guarda legible.
+ * Contraseña inicial al azar (10 caracteres: 9 letras o números y un guion, ~52 bits). Es de un solo uso:
+ * hay que cambiarla al ingresar, y el ingreso se bloquea tras 5 fallos. Se muestra una sola vez y nunca se guarda legible.
  * Si en 50 intentos no sale una que cumpla las reglas, falla con un error claro en vez de seguir sin fin.
  * `opciones` solo sirve para las pruebas (cambiar el tope o los candidatos).
  */

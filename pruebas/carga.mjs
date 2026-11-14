@@ -47,7 +47,7 @@ console.log('\n3. Grabar y hoja de entrega')
 const r1 = await grabar(adminA, A, buenas)
 comprobar('El administrador de A graba 3 personas nuevas', r1.estado === 200 && r1.datos?.resumen?.nuevas === 3)
 const entregas = r1.datos?.entregas ?? []
-comprobar('La hoja de entrega trae 3 contraseñas de 12 caracteres', entregas.length === 3 && entregas.every((e) => e.contrasena?.length === 12))
+comprobar('La hoja de entrega trae 3 contraseñas de 10 caracteres', entregas.length === 3 && entregas.every((e) => e.contrasena?.length === 10))
 comprobar('La hoja de entrega está en el orden del Excel', entregas.map((e) => e.fila).join() === '2,3,4')
 const { data: vinculos } = await adminA.from('vinculos').select('rol, estado, puesto, area, fecha_ingreso, personas!inner(numero_documento)')
   .in('personas.numero_documento', [1, 2, 3].map(dni))

@@ -1,6 +1,6 @@
 # Prueba del tope de 50 intentos al generar contraseñas
 
-Fecha: 2026-11-05 · Sin base de datos.
+Fecha: 2026-11-14 · Sin base de datos.
 
 ## 1. El tope
 
@@ -16,10 +16,10 @@ Fecha: 2026-11-05 · Sin base de datos.
 - ✅ Una candidata buena al primer intento se devuelve al primer intento
 - ✅ La candidata que contiene el documento se rechaza (y se sigue probando)
 
-## 3. La generación al azar de siempre sigue igual
+## 3. La generación al azar (10 caracteres desde el 14/11/2026)
 
 - ✅ 300 contraseñas al azar: todas cumplen las reglas
-- ✅ Todas de 12 caracteres
+- ✅ Todas de 10 caracteres, fáciles de teclear: 5 letras o números, un guion y 4 más
 - ✅ No se repite ninguna
 
 **Resultado: 11 de 11**

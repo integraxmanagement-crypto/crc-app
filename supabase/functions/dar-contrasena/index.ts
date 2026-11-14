@@ -5,7 +5,7 @@
 //    (solo su empresa y las personas que la forma individual les deja: puedo_dar_contrasena).
 //  · Rescate: { tipo_documento, numero_documento } con la clave privada en lugar de una sesión.
 //    Solo para cuentas de dueños de la plataforma; la usa herramientas/rescate-dueno.mjs desde la computadora.
-// Siempre: 12 caracteres al azar mostrados una sola vez, cambio obligatorio al ingresar, sesiones cerradas
+// Siempre: 10 caracteres al azar mostrados una sola vez, cambio obligatorio al ingresar, sesiones cerradas
 // y una fila en contrasenas_dadas (sin la contraseña).
 import { MENSAJE_MANTENIMIENTO, candadoListo, claveParaSupabase } from '../_compartido/candado.ts'
 import { generarContrasenaInicial } from '../_compartido/contrasenas.ts'

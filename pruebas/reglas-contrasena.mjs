@@ -13,7 +13,7 @@ if (!cuentas.USUARIO_A2_CLAVE) {
   comprobar('El sistema crea una cuenta nueva (pasaporte) con contraseña inicial que cumple los requisitos', r.estado === 200, r.datos?.error)
   if (r.estado !== 200) process.exit(1)
   const inicial = r.datos.contrasena_inicial
-  comprobar('La contraseña inicial tiene 12 caracteres', inicial.length === 12)
+  comprobar('La contraseña inicial tiene 10 caracteres', inicial.length === 10)
   guardarCuenta('USUARIO_A2', 'pas:PA200004', inicial)
 }
 

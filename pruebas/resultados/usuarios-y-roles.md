@@ -1,6 +1,6 @@
 # Usuarios y roles por empresa · CRC tarea 3.3
 
-Ejecutada: 5/11/2026, 5:00:37 p. m. (hora de Lima) · Proyecto Supabase `crc-dev` · Solo datos ficticios.
+Ejecutada: 14/11/2026, 9:57:39 a. m. (hora de Lima) · Proyecto Supabase `crc-dev` · Solo datos ficticios.
 
 **Resultado: 82 de 82 pruebas pasaron.**
 
@@ -12,7 +12,7 @@ El borrado automático de los intentos de más de 90 días se comprueba aparte, 
 
 | Resultado | Prueba | Detalle |
 |---|---|---|
-| ✅ Pasa | ADMIN_A no ve a ninguna persona de B | 96 personas visibles |
+| ✅ Pasa | ADMIN_A no ve a ninguna persona de B | 103 personas visibles |
 | ✅ Pasa | ADMIN_A ve 0 cuentas de B |  |
 | ✅ Pasa | ADMIN_A no puede crear una cuenta en B | 403 No autorizado |
 | ✅ Pasa | ADMIN_A no puede cesar a USUARIO_B | No autorizado |
@@ -64,7 +64,7 @@ El borrado automático de los intentos de más de 90 días se comprueba aparte, 
 |---|---|---|
 | ✅ Pasa | USUARIO_A3 tiene una sesión abierta antes |  |
 | ✅ Pasa | ADMIN_A da una contraseña nueva a un usuario de su empresa | 200 |
-| ✅ Pasa | La contraseña nueva tiene 12 caracteres |  |
+| ✅ Pasa | La contraseña nueva tiene 10 caracteres |  |
 | ✅ Pasa | La sesión que tenía abierta queda cerrada | Invalid Refresh Token: Refresh Token Not Found |
 | ✅ Pasa | La contraseña anterior deja de funcionar | Documento o contraseña incorrectos. |
 | ✅ Pasa | Con la contraseña nueva puede ingresar |  |
@@ -83,7 +83,7 @@ El borrado automático de los intentos de más de 90 días se comprueba aparte, 
 
 | Resultado | Prueba | Detalle |
 |---|---|---|
-| ✅ Pasa | El dueño ve los intentos | 3607 intentos |
+| ✅ Pasa | El dueño ve los intentos | 3995 intentos |
 | ✅ Pasa | ADMIN_A ve 0 intentos |  |
 | ✅ Pasa | GESTOR_A ve 0 intentos |  |
 | ✅ Pasa | USUARIO_A2 ve 0 intentos |  |
