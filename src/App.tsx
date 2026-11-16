@@ -27,6 +27,7 @@ import { useSincronizacion } from './inspecciones/campo'
 import { Avance } from './inspecciones/Avance'
 import { DetalleInspeccion } from './inspecciones/Detalle'
 import { type Avisos, useAvisos } from './inicio/avisos'
+import { Aceptacion, AvisoCookies, PaginaLegal, PieLegal, esDocumentoLegal } from './legal/Legal'
 import { espacioLleno, useUso } from './inspecciones/ayudas'
 import { Inspecciones } from './inspecciones/Inspecciones'
 import { TipoInspeccion } from './inspecciones/TipoInspeccion'
@@ -311,8 +312,16 @@ export default function App() {
   // Al cambiar la sede activa, las pantallas se arman de nuevo con los datos de esa sede.
   const sedeElegida = useSedeActiva()
 
+  // Textos legales (#/legal/…): se pueden leer en cualquier momento, también antes de ingresar.
+  const legal = ruta[0] === 'legal' && esDocumentoLegal(ruta[1]) ? ruta[1] : null
+  const dentroDeLaApp = sesion.fase === 'dentro' && !sesion.perfil.debeCambiarContrasena && sesion.perfil.terminosAceptados
+
   let contenido: ReactNode
-  if (sesion.fase === 'cargando') {
+  let ancho = false
+  if (legal && !dentroDeLaApp) {
+    contenido = <PaginaLegal documento={legal} />
+    ancho = true
+  } else if (sesion.fase === 'cargando') {
     contenido = <Esqueleto forma="formulario" />
   } else if (sesion.fase === 'fuera') {
     contenido = <Ingreso aviso={sesion.aviso} onIngreso={setClaveIngreso} />
@@ -327,9 +336,13 @@ export default function App() {
         }}
       />
     )
+  } else if (!sesion.perfil.terminosAceptados) {
+    // Una vez tras ingresar (y de nuevo solo si cambian los textos): aceptar términos y política de privacidad.
+    contenido = <Aceptacion perfil={sesion.perfil} onListo={recargar} />
+    ancho = true
   } else {
     // Ya con sesión: barra con el logo pequeño (decisión del dueño, tarea 2.1a), también en el inicio.
-    const gestion = Gestion({ perfil: sesion.perfil, ruta, online })
+    const gestion = legal ? <PaginaLegal documento={legal} /> : Gestion({ perfil: sesion.perfil, ruta, online })
     return (
       <main className="screen gestion">
         <button className="saltar" type="button" onClick={() => document.getElementById('contenido')?.focus()}>Saltar al contenido</button>
@@ -341,6 +354,8 @@ export default function App() {
             <Inicio perfil={sesion.perfil} online={online} />
           </section>
         )}
+        {!legal && <PieLegal />}
+        <AvisoCookies />
       </main>
     )
   }
@@ -352,10 +367,12 @@ export default function App() {
         <Logo animado fondo="oscuro" className="logo-ingreso" />
       </header>
 
-      <section className="panel">
+      <section className={ancho ? 'panel panel-legal' : 'panel'}>
         {contenido}
+        {!legal && <PieLegal />}
         <footer className="foot">{VERSION}</footer>
       </section>
+      <AvisoCookies />
     </main>
   )
 }

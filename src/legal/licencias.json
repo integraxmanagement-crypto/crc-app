@@ -1,0 +1,268 @@
+[
+  {
+    "nombre": "@babel/runtime",
+    "version": "7.29.10",
+    "licencia": "MIT",
+    "autor": "The Babel Team (https://babel.dev/team)",
+    "sitio": "https://babel.dev/docs/en/next/babel-runtime"
+  },
+  {
+    "nombre": "@fontsource-variable/archivo",
+    "version": "5.3.0",
+    "licencia": "OFL-1.1",
+    "autor": "Google Inc.",
+    "sitio": "https://fontsource.org/fonts/archivo"
+  },
+  {
+    "nombre": "@supabase/auth-js",
+    "version": "2.118.0",
+    "licencia": "MIT",
+    "autor": "Supabase",
+    "sitio": "https://github.com/supabase/supabase-js/tree/master/packages/core/auth-js"
+  },
+  {
+    "nombre": "@supabase/functions-js",
+    "version": "2.118.0",
+    "licencia": "MIT",
+    "autor": "Supabase",
+    "sitio": "https://github.com/supabase/supabase-js/tree/master/packages/core/functions-js"
+  },
+  {
+    "nombre": "@supabase/phoenix",
+    "version": "0.4.7",
+    "licencia": "MIT",
+    "autor": "Chris McCord <chris@chrismccord.com> (https://www.phoenixframework.org)",
+    "sitio": "git://github.com/supabase/phoenix"
+  },
+  {
+    "nombre": "@supabase/postgrest-js",
+    "version": "2.118.0",
+    "licencia": "MIT",
+    "autor": "Supabase",
+    "sitio": "https://github.com/supabase/supabase-js/tree/master/packages/core/postgrest-js"
+  },
+  {
+    "nombre": "@supabase/realtime-js",
+    "version": "2.118.0",
+    "licencia": "MIT",
+    "autor": "Supabase",
+    "sitio": "https://github.com/supabase/supabase-js/tree/master/packages/core/realtime-js"
+  },
+  {
+    "nombre": "@supabase/storage-js",
+    "version": "2.118.0",
+    "licencia": "MIT",
+    "autor": "Supabase",
+    "sitio": "https://github.com/supabase/supabase-js/tree/master/packages/core/storage-js"
+  },
+  {
+    "nombre": "@supabase/supabase-js",
+    "version": "2.118.0",
+    "licencia": "MIT",
+    "autor": "Supabase",
+    "sitio": "https://github.com/supabase/supabase-js/tree/master/packages/core/supabase-js"
+  },
+  {
+    "nombre": "@types/pako",
+    "version": "2.0.4",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/pako"
+  },
+  {
+    "nombre": "@types/raf",
+    "version": "3.4.3",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/raf"
+  },
+  {
+    "nombre": "base64-arraybuffer",
+    "version": "1.0.2",
+    "licencia": "MIT",
+    "autor": "Niklas von Hertzen",
+    "sitio": "https://github.com/niklasvh/base64-arraybuffer"
+  },
+  {
+    "nombre": "canvg",
+    "version": "3.0.11",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/canvg/canvg"
+  },
+  {
+    "nombre": "core-js",
+    "version": "3.51.0",
+    "licencia": "MIT",
+    "autor": "Denis Pushkarev",
+    "sitio": "https://core-js.io"
+  },
+  {
+    "nombre": "css-line-break",
+    "version": "2.1.0",
+    "licencia": "MIT",
+    "autor": "Niklas von Hertzen",
+    "sitio": "https://github.com/niklasvh/css-line-break#readme"
+  },
+  {
+    "nombre": "dompurify",
+    "version": "3.4.17",
+    "licencia": "(MPL-2.0 OR Apache-2.0)",
+    "autor": "Dr.-Ing. Mario Heiderich, Cure53 <mario@cure53.de> (https://cure53.de/)",
+    "sitio": "https://github.com/cure53/DOMPurify"
+  },
+  {
+    "nombre": "fast-png",
+    "version": "6.4.0",
+    "licencia": "MIT",
+    "autor": "Michaël Zasso",
+    "sitio": "https://github.com/image-js/fast-png#readme"
+  },
+  {
+    "nombre": "fflate",
+    "version": "0.8.3",
+    "licencia": "MIT",
+    "autor": "Arjun Barrett <arjunbarrett@gmail.com>",
+    "sitio": "https://101arrowz.github.io/fflate"
+  },
+  {
+    "nombre": "html2canvas",
+    "version": "1.4.1",
+    "licencia": "MIT",
+    "autor": "Niklas von Hertzen",
+    "sitio": "https://html2canvas.hertzen.com"
+  },
+  {
+    "nombre": "html2canvas-pro",
+    "version": "2.6.3",
+    "licencia": "MIT",
+    "autor": "yorickshan",
+    "sitio": "https://yorickshan.github.io/html2canvas-pro/"
+  },
+  {
+    "nombre": "iceberg-js",
+    "version": "0.8.1",
+    "licencia": "MIT",
+    "autor": "mandarini",
+    "sitio": "https://github.com/supabase/iceberg-js#readme"
+  },
+  {
+    "nombre": "iobuffer",
+    "version": "5.4.0",
+    "licencia": "MIT",
+    "autor": "Michaël Zasso",
+    "sitio": "https://github.com/image-js/iobuffer#readme"
+  },
+  {
+    "nombre": "jspdf",
+    "version": "4.2.1",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/parallax/jsPDF"
+  },
+  {
+    "nombre": "leaflet",
+    "version": "1.9.4",
+    "licencia": "BSD-2-Clause",
+    "autor": null,
+    "sitio": "https://leafletjs.com/"
+  },
+  {
+    "nombre": "lucide-react",
+    "version": "1.61.0",
+    "licencia": "ISC",
+    "autor": "Eric Fennis",
+    "sitio": "https://lucide.dev"
+  },
+  {
+    "nombre": "pako",
+    "version": "2.2.0",
+    "licencia": "(MIT AND Zlib)",
+    "autor": null,
+    "sitio": "nodeca/pako"
+  },
+  {
+    "nombre": "performance-now",
+    "version": "2.1.0",
+    "licencia": "MIT",
+    "autor": "Braveg1rl <braveg1rl@outlook.com>",
+    "sitio": "https://github.com/braveg1rl/performance-now"
+  },
+  {
+    "nombre": "raf",
+    "version": "3.4.1",
+    "licencia": "MIT",
+    "autor": "Chris Dickinson <chris@neversaw.us>",
+    "sitio": "git://github.com/chrisdickinson/raf"
+  },
+  {
+    "nombre": "react",
+    "version": "19.3.1",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://react.dev/"
+  },
+  {
+    "nombre": "react-dom",
+    "version": "19.3.1",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://react.dev/"
+  },
+  {
+    "nombre": "regenerator-runtime",
+    "version": "0.13.11",
+    "licencia": "MIT",
+    "autor": "Ben Newman <bn@cs.stanford.edu>",
+    "sitio": "https://github.com/facebook/regenerator/tree/main/packages/runtime"
+  },
+  {
+    "nombre": "rgbcolor",
+    "version": "1.0.1",
+    "licencia": "MIT OR SEE LICENSE IN FEEL-FREE.md",
+    "autor": "Sebastian Vollnhals <sebastian@vollnhals.info>",
+    "sitio": "https://github.com/yetzt/node-rgbcolor"
+  },
+  {
+    "nombre": "scheduler",
+    "version": "0.28.0",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://react.dev/"
+  },
+  {
+    "nombre": "stackblur-canvas",
+    "version": "2.7.0",
+    "licencia": "MIT",
+    "autor": "Mario Klingemann",
+    "sitio": "http://www.quasimondo.com/StackBlurForCanvas/StackBlurDemo.html"
+  },
+  {
+    "nombre": "svg-pathdata",
+    "version": "6.0.3",
+    "licencia": "MIT",
+    "autor": "Nicolas Froidure",
+    "sitio": "https://github.com/nfroidure/svg-pathdata"
+  },
+  {
+    "nombre": "text-segmentation",
+    "version": "1.0.3",
+    "licencia": "MIT",
+    "autor": "Niklas von Hertzen",
+    "sitio": "https://github.com/niklasvh/text-segmentation"
+  },
+  {
+    "nombre": "tslib",
+    "version": "2.8.1",
+    "licencia": "0BSD",
+    "autor": "Microsoft Corp.",
+    "sitio": "https://www.typescriptlang.org/"
+  },
+  {
+    "nombre": "utrie",
+    "version": "1.0.2",
+    "licencia": "MIT",
+    "autor": "Niklas von Hertzen",
+    "sitio": "https://github.com/niklasvh/utrie"
+  }
+]

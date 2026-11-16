@@ -76,7 +76,9 @@ for (const n of CUENTAS) {
   const id = (await c.auth.getUser()).data.user.id
   const antes = await perfilAntes(c, id)
   const r = await c.rpc('mi_perfil')
-  const ahora = r.data ? { ...r.data, sedes: (r.data.sedes ?? []).map((s) => s.id).sort(), permisos: [...(r.data.permisos ?? [])].sort() } : null
+  // Lo de términos es nuevo (no existía en las consultas de antes): se comprueba aparte, en la sección 5.
+  const { terminos_version: _tv, terminos_aceptados_en: _ta, ...resto } = r.data ?? {}
+  const ahora = r.data ? { ...resto, sedes: (r.data.sedes ?? []).map((s) => s.id).sort(), permisos: [...(r.data.permisos ?? [])].sort() } : null
   comprobar(`${n}: el perfil en una llamada es igual al de antes`, !r.error && igual(antes, ahora), r.error?.message ?? (igual(antes, ahora) ? `${antes.sedes.length} sedes, ${antes.permisos.length} permisos` : `antes ${JSON.stringify(antes)} · ahora ${JSON.stringify(ahora)}`))
   const a = await c.rpc('mis_avisos')
   const esperado = await avisosAntes(c, id, antes)
@@ -137,5 +139,40 @@ const e1 = await conMemoria('f', aVeces).then(() => null, (e) => e.message)
 falla = false
 comprobar('Un fallo no se guarda: el siguiente intento vuelve a pedir', e1 === 'sin señal' && (await conMemoria('f', aVeces)) === 'bien', `${antesDe}`)
 Date.now = ahoraReal
+
+seccion('5. Aceptación de términos y política de privacidad')
+{
+  const { c } = await ingresarComo('GESTOR_B')
+  const id = (await c.auth.getUser()).data.user.id
+  const p1 = (await c.rpc('mi_perfil')).data
+  comprobar('El perfil dice qué versión de los términos rige', typeof p1?.terminos_version === 'string' && p1.terminos_version.length > 3, p1?.terminos_version)
+  const vieja = await c.rpc('aceptar_terminos', { p_version: '1999-01-01' })
+  comprobar('No se puede aceptar una versión que no es la vigente', Boolean(vieja.error), vieja.error?.message)
+  const directo = await c.from('terminos_aceptaciones').insert({ persona_id: id, version: p1.terminos_version }).select()
+  comprobar('Nadie escribe directo en el registro de aceptaciones', Boolean(directo.error), directo.error?.message)
+  const ok1 = await c.rpc('aceptar_terminos', { p_version: p1.terminos_version })
+  comprobar('La persona acepta la versión vigente y el servidor devuelve la fecha y hora', !ok1.error && !Number.isNaN(Date.parse(ok1.data)), ok1.error?.message ?? ok1.data)
+  const p2 = (await c.rpc('mi_perfil')).data
+  comprobar('El perfil ya la muestra como aceptada, con esa misma fecha', p2?.terminos_aceptados_en === ok1.data, `${p2?.terminos_aceptados_en}`)
+  const ok2 = await c.rpc('aceptar_terminos', { p_version: p1.terminos_version })
+  comprobar('Aceptar otra vez no cambia la fecha ni duplica', !ok2.error && ok2.data === ok1.data)
+  const filas = await c.from('terminos_aceptaciones').select('persona_id, version, aceptado_en')
+  comprobar('Cada quien ve solo su propia aceptación', !filas.error && filas.data.length >= 1 && filas.data.every((f) => f.persona_id === id), JSON.stringify(filas.data?.length))
+  const cambia = await c.from('terminos_aceptaciones').update({ aceptado_en: '2000-01-01' }).eq('persona_id', id).select()
+  const borra = await c.from('terminos_aceptaciones').delete().eq('persona_id', id).select()
+  comprobar('Nadie puede cambiar ni borrar una aceptación', (Boolean(cambia.error) || cambia.data.length === 0) && (Boolean(borra.error) || borra.data.length === 0))
+  const versiones = await c.from('terminos_versiones').insert({ version: 'intruso-1' }).select()
+  comprobar('Nadie puede publicar una versión de términos desde la app', Boolean(versiones.error), versiones.error?.message)
+  const otra = await ingresarComo('ADMIN_A')
+  const ajenas = await otra.c.from('terminos_aceptaciones').select('persona_id').eq('persona_id', id)
+  comprobar('Otra persona (aun administradora de otra empresa) no ve esa aceptación', !ajenas.error && ajenas.data.length === 0)
+  const dueno = await ingresarComo('DUENO')
+  const todas = await dueno.c.from('terminos_aceptaciones').select('persona_id').eq('persona_id', id)
+  comprobar('El dueño de la plataforma sí puede consultarla', !todas.error && todas.data.length === 1)
+  const sinSesion = await cliente().rpc('aceptar_terminos', { p_version: p1.terminos_version })
+  comprobar('Sin sesión no se puede aceptar', Boolean(sinSesion.error), sinSesion.error?.message)
+  const leeSin = await cliente().from('terminos_aceptaciones').select('id')
+  comprobar('Sin sesión no se ve el registro', Boolean(leeSin.error) || leeSin.data.length === 0)
+}
 
 process.exit(resumen() === 0 ? 0 : 1)

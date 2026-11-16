@@ -30,6 +30,9 @@ export type Perfil = {
   sedes: { id: string; nombre: string }[]
   // Permisos reales de la cuenta (los de su rol más las facultades que le marcó el administrador). La base de datos decide; esto solo ordena las pantallas.
   permisos: string[]
+  // Términos y política de privacidad (punto 5): versión vigente según el servidor y si esta persona ya la aceptó.
+  terminosVersion: string | null
+  terminosAceptados: boolean
 }
 
 /** ¿La cuenta tiene este permiso (por su rol o por una facultad marcada)? El dueño de la plataforma no pasa por aquí. */
@@ -57,7 +60,7 @@ function guardarPerfil(perfil: Perfil | null) {
 function perfilGuardado(id: string): Perfil | null {
   try {
     const p = JSON.parse(localStorage.getItem(CLAVE_PERFIL) ?? 'null') as Perfil | null
-    return p?.id === id ? { ...p, sedes: p.sedes ?? [], permisos: p.permisos ?? [] } : null
+    return p?.id === id ? { ...p, sedes: p.sedes ?? [], permisos: p.permisos ?? [], terminosVersion: p.terminosVersion ?? null, terminosAceptados: p.terminosAceptados ?? false } : null
   } catch {
     return null
   }
@@ -73,6 +76,8 @@ type PerfilServidor = {
   vinculo: { puesto: string | null; area: string | null; empresa_id: string; rol: string; empresa: string | null; rol_nombre: string | null } | null
   sedes: { id: string; nombre: string }[]
   permisos: string[]
+  terminos_version: string | null
+  terminos_aceptados_en: string | null
 }
 
 async function leerPerfil(id: string): Promise<Perfil | null> {
@@ -98,6 +103,8 @@ async function leerPerfil(id: string): Promise<Perfil | null> {
     area: v?.area ?? null,
     sedes: [...(p.sedes ?? [])].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')),
     permisos: p.permisos ?? [],
+    terminosVersion: p.terminos_version ?? null,
+    terminosAceptados: Boolean(p.terminos_aceptados_en),
   }
 }
 
@@ -189,6 +196,15 @@ export async function ingresar(tipo: TipoDocumento, numero: string, clave: strin
   }
   const { error: errorSesion } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token })
   return errorSesion ? 'No se pudo abrir la sesión. Intenta de nuevo.' : null
+}
+
+/** Registra en el servidor que la persona acepta esta versión de los términos y la política de privacidad. Devuelve un error en lenguaje simple, o null. */
+export async function aceptarTerminos(version: string): Promise<string | null> {
+  if (!supabase) return 'La app aún no está conectada a la base de datos.'
+  if (!navigator.onLine) return 'Necesitas señal para registrar tu aceptación.'
+  const { error } = await supabase.rpc('aceptar_terminos', { p_version: version })
+  if (!error) return null
+  return /cambiaron/.test(error.message) ? error.message : 'No se pudo registrar tu aceptación. Revisa tu señal e intenta de nuevo.'
 }
 
 export async function salir() {
