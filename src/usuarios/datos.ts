@@ -1,5 +1,6 @@
 // Datos de usuarios, listas y registro de intentos (tarea 3.3). Se lee con las reglas RLS de cada persona;
 // se escribe solo con las acciones de la base de datos y las funciones del servidor, que revisan los permisos.
+import { conMemoria } from '../cache'
 import { conLimite, db, invocar, mensaje, rpc } from '../empresas/datos'
 
 export type Rol = 'admin_empresa' | 'admin_sede' | 'gestor' | 'usuario_gestor' | 'usuario'
@@ -116,10 +117,12 @@ export const crearCuenta = (empresaId: string, datos: DatosCuenta) =>
 export const asignarSedes = (vinculoId: string, sedes: string[]) => rpc<void>('asignar_sedes', { p_vinculo: vinculoId, p_sedes: sedes })
 
 /** Sedes activas de la empresa (nombre y identificador), de la más antigua a la más nueva. */
-export async function leerSedesActivas(empresaId: string): Promise<{ id: string; nombre: string }[]> {
-  const { data, error } = await conLimite(db().from('sedes').select('id, nombre').eq('empresa_id', empresaId).eq('activa', true).order('creado_en'))
-  if (error) throw new Error(mensaje(error))
-  return data
+export function leerSedesActivas(empresaId: string): Promise<{ id: string; nombre: string }[]> {
+  return conMemoria(`sedes:${empresaId}`, async () => {
+    const { data, error } = await conLimite(db().from('sedes').select('id, nombre').eq('empresa_id', empresaId).eq('activa', true).order('creado_en'))
+    if (error) throw new Error(mensaje(error))
+    return data
+  })
 }
 
 export const actualizarPersona = (vinculoId: string, datos: Record<string, string | null>) =>
@@ -156,7 +159,10 @@ export async function listarContrasenasDadas(empresaId: string): Promise<Contras
 }
 
 // ───── Estructura y puestos ─────
-export async function leerListas(empresaId: string): Promise<Listas> {
+export function leerListas(empresaId: string): Promise<Listas> {
+  return conMemoria(`listas:${empresaId}`, () => traerListas(empresaId))
+}
+async function traerListas(empresaId: string): Promise<Listas> {
   const [unidades, puestos] = await conLimite(
     Promise.all([
       db().from('unidades').select('id, nivel, padre_id, nombre, vigente').eq('empresa_id', empresaId).order('nombre'),

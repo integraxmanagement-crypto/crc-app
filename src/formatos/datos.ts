@@ -1,5 +1,6 @@
 // Datos de formatos de inspección, activos, ubicaciones y listas (tarea 3.4-B). Se lee con las reglas RLS de cada
 // persona; se escribe solo con las acciones de la base de datos, que revisan los permisos por dentro.
+import { conMemoria } from '../cache'
 import { conLimite, db, mensaje, rpc } from '../empresas/datos'
 import { conSede } from '../sedeActiva'
 import type { CampoFicha, Frecuencia, Subtipo } from './base'
@@ -99,10 +100,10 @@ const CAMPOS_PLANTILLA = '*, versiones:plantillas_versiones(id, numero, estado),
 
 /** Plantillas base de CRC (empresa vacía). Las retiradas (vigente = no) ya no se ofrecen. */
 export const listarPlantillasBase = () =>
-  leer<Plantilla[]>(db().from('plantillas').select(CAMPOS_PLANTILLA).is('empresa_id', null).eq('vigente', true).order('nombre'))
+  conMemoria('plantillas:base', () => leer<Plantilla[]>(db().from('plantillas').select(CAMPOS_PLANTILLA).is('empresa_id', null).eq('vigente', true).order('nombre')))
 
 export const listarPlantillas = (empresaId: string) =>
-  leer<Plantilla[]>(db().from('plantillas').select(CAMPOS_PLANTILLA).eq('empresa_id', empresaId).order('nombre'))
+  conMemoria(`plantillas:${empresaId}`, () => leer<Plantilla[]>(db().from('plantillas').select(CAMPOS_PLANTILLA).eq('empresa_id', empresaId).order('nombre')))
 
 export async function leerPlantilla(id: string) {
   const [p, v] = await Promise.all([
@@ -130,9 +131,10 @@ export const publicarVersion = (versionId: string) => rpc<void>('publicar_versio
 export const descartarBorrador = (versionId: string) => rpc<void>('descartar_borrador', { p_version: versionId })
 
 // ───── Tipos de activo, listas y ubicaciones ─────
-export const listarTiposBase = () => leer<TipoActivo[]>(db().from('tipos_activo').select('*').is('empresa_id', null).eq('vigente', true).order('nombre'))
+export const listarTiposBase = () =>
+  conMemoria('tipos:base', () => leer<TipoActivo[]>(db().from('tipos_activo').select('*').is('empresa_id', null).eq('vigente', true).order('nombre')))
 export const listarTipos = (empresaId: string) =>
-  leer<TipoActivo[]>(db().from('tipos_activo').select('*').eq('empresa_id', empresaId).order('nombre'))
+  conMemoria(`tipos:${empresaId}`, () => leer<TipoActivo[]>(db().from('tipos_activo').select('*').eq('empresa_id', empresaId).order('nombre')))
 export const activarTipo = (empresaId: string, tipoBase: string) =>
   rpc<string>('activar_tipo_activo', { p_empresa: empresaId, p_tipo_base: tipoBase })
 export const guardarTipo = (empresaId: string, id: string | null, datos: { nombre: string; subtipos: Subtipo[] }) =>
@@ -183,7 +185,10 @@ export const historialActivo = (id: string) =>
 
 /** Personas activas de la empresa (para elegir responsables). El dueño usa la lista completa de vínculos. */
 export type PersonaLista = { persona_id: string; apellidos_nombres: string; puesto: string | null }
-export async function listarPersonas(empresaId: string, esDueno: boolean): Promise<PersonaLista[]> {
+export function listarPersonas(empresaId: string, esDueno: boolean): Promise<PersonaLista[]> {
+  return conMemoria(`personas:${empresaId}:${esDueno}`, () => traerPersonas(empresaId, esDueno))
+}
+async function traerPersonas(empresaId: string, esDueno: boolean): Promise<PersonaLista[]> {
   if (!esDueno) return leer<PersonaLista[]>(db().rpc('personas_de_mi_empresa'))
   const filas = await leer<{ persona_id: string; puesto: string | null; personas: { apellidos_nombres: string } | null }[]>(
     db().from('vinculos').select('persona_id, puesto, personas(apellidos_nombres)').eq('empresa_id', empresaId).eq('estado', 'activo'),

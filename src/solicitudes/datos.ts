@@ -68,14 +68,3 @@ export async function aprobarSolicitud(s: Solicitud, comentario: string | null) 
   }
   await resolverSolicitud(s.id, true, comentario)
 }
-
-/** Cuántas cosas esperan a esta cuenta: por resolver y comunicaciones sin ver (administrador), respuestas sin leer (gestor). */
-export async function contarSolicitudes(cuenta: string, resuelve: boolean): Promise<number> {
-  const mias = db().from('solicitudes_cambio').select('id', { count: 'exact', head: true }).eq('solicitado_por', cuenta).in('estado', ['aprobada', 'denegada']).eq('visto_solicitante', false)
-  const [m, p, c] = await Promise.all([
-    mias,
-    resuelve ? db().from('solicitudes_cambio').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente').neq('solicitado_por', cuenta) : Promise.resolve({ count: 0 }),
-    resuelve ? db().from('solicitudes_cambio').select('id', { count: 'exact', head: true }).eq('estado', 'comunicada').not('vistos', 'cs', `{${cuenta}}`) : Promise.resolve({ count: 0 }),
-  ])
-  return (m.count ?? 0) + (p.count ?? 0) + (c.count ?? 0)
-}

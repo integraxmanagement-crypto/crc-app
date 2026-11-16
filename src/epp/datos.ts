@@ -1,4 +1,5 @@
 // Gestión de EPPs (09/11/2026): lecturas y llamadas al servidor. Quién puede lo decide la base de datos (RLS y funciones).
+import { conMemoria } from '../cache'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { db, mensaje, rpc } from '../empresas/datos'
 import { supabase } from '../supabase'
@@ -24,10 +25,12 @@ export const NOMBRE_MOTIVO: Record<Motivo, string> = { nuevo: 'Nuevo', renovacio
 export const buscarTrabajadores = (texto: string) => rpc<Trabajador[]>('buscar_trabajadores_epp', { p_texto: texto })
 export const fijarCodigo = (vinculo: string, codigo: string) => rpc<void>('fijar_codigo_trabajador', { p_vinculo: vinculo, p_codigo: codigo })
 
-export async function leerCatalogo(): Promise<EppCatalogo[]> {
-  const { data, error } = await db().from('epp_catalogo').select('id, nombre, vida_meses, vigente').order('nombre')
-  if (error) throw new Error(mensaje(error))
-  return data as EppCatalogo[]
+export function leerCatalogo(): Promise<EppCatalogo[]> {
+  return conMemoria('epp_catalogo', async () => {
+    const { data, error } = await db().from('epp_catalogo').select('id, nombre, vida_meses, vigente').order('nombre')
+    if (error) throw new Error(mensaje(error))
+    return data as EppCatalogo[]
+  })
 }
 export const guardarCatalogo = (id: string | null, nombre: string, vida: number | null, vigente: boolean) =>
   rpc<string>('guardar_epp_catalogo', { p_id: id, p_nombre: nombre, p_vida_meses: vida, p_vigente: vigente })

@@ -63,56 +63,41 @@ function perfilGuardado(id: string): Perfil | null {
   }
 }
 
+/** Una sola llamada al servidor trae todo el perfil (antes eran 6 o 7 consultas). Corre con las reglas de quien consulta. */
+type PerfilServidor = {
+  apellidos_nombres: string
+  numero_documento: string | null
+  debe_cambiar_contrasena: boolean
+  contrasena_vencida: boolean
+  es_dueno: boolean
+  vinculo: { puesto: string | null; area: string | null; empresa_id: string; rol: string; empresa: string | null; rol_nombre: string | null } | null
+  sedes: { id: string; nombre: string }[]
+  permisos: string[]
+}
+
 async function leerPerfil(id: string): Promise<Perfil | null> {
   if (!supabase) return null
-  const [persona, vinculo, dueno, misSedes, misPermisos, vencida] = await Promise.all([
-    supabase.from('personas').select('apellidos_nombres, numero_documento, debe_cambiar_contrasena').eq('id', id).maybeSingle(),
-    supabase
-      .from('vinculos')
-      .select('puesto, area, empresa_id, rol, empresas(razon_social), roles(nombre)')
-      .eq('persona_id', id)
-      .eq('estado', 'activo')
-      .maybeSingle(),
-    supabase.from('duenos_plataforma').select('persona_id').eq('persona_id', id).maybeSingle(),
-    supabase.from('vinculos_sedes').select('sedes(id, nombre, activa), vinculos!inner(persona_id, estado)').eq('vinculos.persona_id', id).eq('vinculos.estado', 'activo'),
-    supabase.rpc('mis_permisos'),
-    supabase.rpc('contrasena_vencida'),
-  ])
-  if (persona.error || vinculo.error || dueno.error || misSedes.error) throw new Error('sin respuesta')
-  if (!persona.data) return null
-  const v = vinculo.data as unknown as {
-    puesto: string | null
-    area: string | null
-    empresa_id: string
-    rol: string
-    empresas: { razon_social: string } | null
-    roles: { nombre: string } | null
-  } | null
-  if (!v && !dueno.data) return null
-  let sedes = ((misSedes.data ?? []) as unknown as { sedes: { id: string; nombre: string; activa: boolean } | null }[])
-    .flatMap((x) => (x.sedes?.activa ? [{ id: x.sedes.id, nombre: x.sedes.nombre }] : []))
-  if (v?.rol === 'admin_empresa') {
-    // El administrador general no tiene filas de sedes: ve todas las de su empresa.
-    const todas = await supabase.from('sedes').select('id, nombre').eq('empresa_id', v.empresa_id).eq('activa', true).order('creado_en')
-    if (todas.error) throw new Error('sin respuesta')
-    sedes = todas.data
-  }
-  sedes.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const { data, error } = await supabase.rpc('mi_perfil')
+  if (error) throw new Error('sin respuesta')
+  const p = data as PerfilServidor | null
+  if (!p) return null
+  const v = p.vinculo
+  if (!v && !p.es_dueno) return null
   return {
     id,
-    apellidosNombres: persona.data.apellidos_nombres,
-    numeroDocumento: persona.data.numero_documento,
+    apellidosNombres: p.apellidos_nombres,
+    numeroDocumento: p.numero_documento,
     // Clave vencida (administradores, 90 días, si la empresa lo tiene encendido) se trata igual que «debe cambiarla».
-    debeCambiarContrasena: persona.data.debe_cambiar_contrasena || vencida.data === true,
-    esDueno: Boolean(dueno.data),
-    empresa: v?.empresas?.razon_social ?? null,
+    debeCambiarContrasena: p.debe_cambiar_contrasena || p.contrasena_vencida === true,
+    esDueno: p.es_dueno,
+    empresa: v?.empresa ?? null,
     empresaId: v?.empresa_id ?? null,
-    rol: v?.roles?.nombre ?? null,
+    rol: v?.rol_nombre ?? null,
     rolCodigo: v?.rol ?? null,
     puesto: v?.puesto ?? null,
     area: v?.area ?? null,
-    sedes,
-    permisos: misPermisos.error ? [] : ((misPermisos.data ?? []) as string[]),
+    sedes: [...(p.sedes ?? [])].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')),
+    permisos: p.permisos ?? [],
   }
 }
 

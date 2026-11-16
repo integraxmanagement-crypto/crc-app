@@ -1,5 +1,6 @@
 // Programa anual de SST (tarea 3.4-E). Se lee con las reglas RLS (lo ven el administrador y el gestor) y se escribe
 // solo con las acciones de la base de datos, que revisan los permisos por dentro.
+import { conMemoria } from '../cache'
 import { conLimite, db, mensaje, rpc } from '../empresas/datos'
 import { sedeActiva } from '../sedeActiva'
 import type { NodoBase } from './numeracion'
@@ -84,13 +85,17 @@ export type DatosPrograma = Awaited<ReturnType<typeof leerPrograma>>
 
 /** Áreas vigentes de la empresa, en árbol, para elegir el área de una actividad. */
 export const areasDeEmpresa = (empresaId: string) =>
-  leer<{ id: string; nombre: string; nivel: string; padre_id: string | null; vigente: boolean }[]>(
-    db().from('unidades').select('id, nombre, nivel, padre_id, vigente').eq('empresa_id', empresaId).eq('vigente', true).order('nombre'),
+  conMemoria(`areas:${empresaId}`, () =>
+    leer<{ id: string; nombre: string; nivel: string; padre_id: string | null; vigente: boolean }[]>(
+      db().from('unidades').select('id, nombre, nivel, padre_id, vigente').eq('empresa_id', empresaId).eq('vigente', true).order('nombre'),
+    ),
   )
 export const responsables = (empresaId: string) => rpc<Responsable[]>('passt_responsables', { p_empresa: empresaId })
 export const trabajadores = (empresaId: string) => rpc<number | null>('passt_trabajadores', { p_empresa: empresaId })
 export const formatosDeEmpresa = (empresaId: string) =>
-  leer<{ id: string; nombre: string; vigente: boolean }[]>(db().from('plantillas').select('id, nombre, vigente').eq('empresa_id', empresaId).order('nombre'))
+  conMemoria(`formatos:${empresaId}`, () =>
+    leer<{ id: string; nombre: string; vigente: boolean }[]>(db().from('plantillas').select('id, nombre, vigente').eq('empresa_id', empresaId).order('nombre')),
+  )
 
 export const crearPrograma = (empresaId: string, datos: { anio: number; sede_id: string | null; nombre: string; seguimiento: 'semana' | 'mes' }) =>
   rpc<string>('crear_programa', { p_empresa: empresaId, p_datos: datos })

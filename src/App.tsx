@@ -26,7 +26,8 @@ import { pedirPersistencia } from './inspecciones/almacen'
 import { useSincronizacion } from './inspecciones/campo'
 import { Avance } from './inspecciones/Avance'
 import { DetalleInspeccion } from './inspecciones/Detalle'
-import { espacioLleno, useFirmasPendientes, useUso } from './inspecciones/ayudas'
+import { type Avisos, useAvisos } from './inicio/avisos'
+import { espacioLleno, useUso } from './inspecciones/ayudas'
 import { Inspecciones } from './inspecciones/Inspecciones'
 import { TipoInspeccion } from './inspecciones/TipoInspeccion'
 import { BombasIncendio } from './inspecciones/BombasIncendio'
@@ -115,7 +116,7 @@ function Inicio({ perfil, online }: { perfil: Perfil; online: boolean }) {
 const AlertaSismos = lazy(() => import('./inicio/AlertaSismos'))
 
 /** Barra superior compacta de las pantallas de gestión. */
-function Barra({ perfil, firmas, online }: { perfil: Perfil; firmas: number; online: boolean }) {
+function Barra({ perfil, avisos, online }: { perfil: Perfil; avisos: Avisos; online: boolean }) {
   const [menu, setMenu] = useState(false)
   return (
     <header className="barra">
@@ -145,7 +146,7 @@ function Barra({ perfil, firmas, online }: { perfil: Perfil; firmas: number; onl
         )}
         <SelectorSede perfil={perfil} />
         <Emergencias />
-        {perfil.empresaId && <Campana firmas={firmas} cuenta={perfil.id} online={online} resuelve={puede(perfil, 'solicitudes.resolver')} solicita={perfil.rolCodigo === 'gestor'} />}
+        {perfil.empresaId && <Campana avisos={avisos} resuelve={puede(perfil, 'solicitudes.resolver')} />}
         <MenuPerfil perfil={perfil} />
       </nav>
     </header>
@@ -305,7 +306,8 @@ export default function App() {
   const perfil = sesion.fase === 'dentro' ? sesion.perfil : null
   useEffect(() => void pedirPersistencia(), [])
   useSincronizacion(perfil?.id ?? null, perfil?.empresaId ?? null, online, perfil ? esEquipoSso(perfil) : false)
-  const firmas = useFirmasPendientes(perfil?.empresaId ? perfil.id : null, online)
+  // Campana: planes de acción a mi cargo, firmas y solicitudes, en una sola llamada cada 2 minutos.
+  const avisos = useAvisos(perfil?.empresaId ? perfil.id : null, online)
   // Al cambiar la sede activa, las pantallas se arman de nuevo con los datos de esa sede.
   const sedeElegida = useSedeActiva()
 
@@ -331,7 +333,7 @@ export default function App() {
     return (
       <main className="screen gestion">
         <button className="saltar" type="button" onClick={() => document.getElementById('contenido')?.focus()}>Saltar al contenido</button>
-        <Barra perfil={sesion.perfil} firmas={firmas} online={online} />
+        <Barra perfil={sesion.perfil} avisos={avisos} online={online} />
         {gestion ? (
           <section key={sedeElegida} id="contenido" tabIndex={-1} className="panel panel-ancho">{gestion}</section>
         ) : (

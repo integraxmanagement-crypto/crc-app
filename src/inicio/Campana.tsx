@@ -1,60 +1,18 @@
 import { plural } from '../plural'
 import { Bell, Inbox, ListChecks, PenLine } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { db } from '../empresas/datos'
 import { useMenu } from '../hooks'
 import { ir } from '../ruta'
-import { contarSolicitudes } from '../solicitudes/datos'
-
-/**
- * Hallazgos abiertos o en proceso que tengo a mi cargo (pedido del dueño, 29/10/2026: al asignar a alguien como
- * responsable de un hallazgo, le llega el aviso). Se calcula al consultar, sin tablas nuevas: mientras siga abierto
- * y a mi cargo, cuenta; al cerrarlo o reasignarlo, desaparece. Se revisa cada 2 minutos con señal.
- */
-function useHallazgosAsignados(cuenta: string, online: boolean) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (!online) return
-    let vivo = true
-    const leer = () =>
-      db().from('hallazgos').select('id', { count: 'exact', head: true }).eq('responsable_id', cuenta).in('estado', ['abierto', 'en_proceso'])
-        .then(({ count }) => vivo && setN(count ?? 0), () => {})
-    void leer()
-    const cada = setInterval(leer, 120_000)
-    return () => {
-      vivo = false
-      clearInterval(cada)
-    }
-  }, [cuenta, online])
-  return n
-}
-
-/** Solicitudes de cambio (etapa 2): por resolver y comunicaciones para el administrador; respuestas sin leer para el gestor. */
-function useSolicitudes(cuenta: string, resuelve: boolean, solicita: boolean, online: boolean) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (!online || (!resuelve && !solicita)) return
-    let vivo = true
-    const leer = () => contarSolicitudes(cuenta, resuelve).then((c) => vivo && setN(c), () => {})
-    void leer()
-    const cada = setInterval(leer, 120_000)
-    return () => {
-      vivo = false
-      clearInterval(cada)
-    }
-  }, [cuenta, resuelve, solicita, online])
-  return n
-}
+import type { Avisos } from './avisos'
 
 /**
  * Campana de avisos de la barra (revisión de diseño, obs. 8a). El círculo rojo cuenta lo que espera a la persona:
  * firmas pendientes y hallazgos asignados. Los eventos del PASST, los mensajes y el «sin leer» (obs. 8b, 8c y 8e)
  * esperan la decisión del dueño con Cowork, porque son alcance nuevo o necesitan tablas.
  */
-export function Campana({ firmas, cuenta, online, resuelve = false, solicita = false }: { firmas: number; cuenta: string; online: boolean; resuelve?: boolean; solicita?: boolean }) {
+export function Campana({ avisos, resuelve = false }: { avisos: Avisos; resuelve?: boolean }) {
   const { abierto, setAbierto, caja } = useMenu<HTMLDivElement>()
-  const hallazgos = useHallazgosAsignados(cuenta, online)
-  const solicitudes = useSolicitudes(cuenta, resuelve, solicita, online)
+  // Los tres números llegan juntos del servidor (una llamada cada 2 minutos; ver avisos.ts).
+  const { firmas, hallazgos, solicitudes } = avisos
   const total = firmas + hallazgos + solicitudes
 
   const elegir = (ruta: string) => () => {

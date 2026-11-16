@@ -1,4 +1,5 @@
 // Gestión de condiciones (05/11/2026): lectura con las reglas RLS de la sede y escritura solo con las acciones de la base de datos.
+import { conMemoria } from '../cache'
 import { SIN_RESPUESTA, conLimite, db, mensaje, rpc } from '../empresas/datos'
 import { solicitarCambio } from '../solicitudes/datos'
 import type { Columna, Fila, Matriz, Tarjeta } from './reglas'
@@ -24,7 +25,10 @@ async function leer<T>(q: PromiseLike<{ data: unknown; error: { message: string;
 }
 
 /** Crea las columnas base de la sede si es la primera vez y devuelve la configuración. */
-export async function leerColumnas(sedeId: string, matriz: Matriz = 'condiciones'): Promise<Columna[]> {
+export function leerColumnas(sedeId: string, matriz: Matriz = 'condiciones'): Promise<Columna[]> {
+  return conMemoria(`columnas:${sedeId}:${matriz}`, () => traerColumnas(sedeId, matriz))
+}
+async function traerColumnas(sedeId: string, matriz: Matriz): Promise<Columna[]> {
   await rpc<void>('preparar_condiciones', { p_sede: sedeId, p_matriz: matriz })
   return leer<Columna[]>(conLimite(db().from('condiciones_columnas').select('id, clave, nombre, tipo, opciones, obligatoria, visible, orden, es_base').eq('sede_id', sedeId).eq('matriz', matriz).order('orden')))
 }

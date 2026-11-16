@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { Receta } from '../formatos/receta'
 import type { Firmante } from './campo'
-import { type Uso, misFirmasPendientes, usoAlmacenamiento } from './datos'
+import { type Uso, usoAlmacenamiento } from './datos'
 
 export function hoyLocal(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -37,23 +37,6 @@ export function useUso(empresaId: string, online: boolean, enviadas = 0) {
   return uso
 }
 export const espacioLleno = (uso: Uso | null) => Boolean(uso?.tope && uso.usado >= uso.tope)
-
-/** ¿Cuántas firmas esperan a esta persona? (para mostrar «Mis firmas» en el menú solo cuando hay). */
-export function useFirmasPendientes(cuenta: string | null, online: boolean) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (!cuenta || !online) return
-    let vivo = true
-    const leer = () => misFirmasPendientes(cuenta).then((f) => vivo && setN(f.filter((x) => x.inspecciones?.estado === 'cerrada').length), () => {})
-    void leer()
-    const cada = setInterval(leer, 120_000)
-    return () => {
-      vivo = false
-      clearInterval(cada)
-    }
-  }, [cuenta, online])
-  return n
-}
 
 /** Unidades en orden de árbol (gerencia → sus áreas → sus subáreas), con la profundidad para sangrar la lista. */
 export function ordenarUnidades<T extends { id: string; padre_id: string | null; nombre: string }>(unidades: T[]): (T & { profundidad: number })[] {
