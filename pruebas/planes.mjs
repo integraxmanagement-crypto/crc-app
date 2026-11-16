@@ -3,7 +3,7 @@
 // (como pruebas/hallazgos.mjs: los hallazgos no se borran). Uso: node pruebas/planes.mjs
 import { randomInt, randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { comprobar, ingresarComo, llamarFuncion, resultados, resumen } from './comun.mjs'
+import { completarPlan, comprobar, ingresarComo, llamarFuncion, resultados, resumen } from './comun.mjs'
 
 const grupos = []
 const seccion = (titulo) => { grupos.push({ titulo, desde: resultados.length }); console.log(`\n── ${titulo}`) }
@@ -108,6 +108,8 @@ const reabre = await s.GESTOR_A.rpc('reabrir_hallazgo', { p_id: h2.id, p_motivo:
 comprobar('Reabrir el hallazgo reabre el plan', ok(reabre) && (await planes(s.GESTOR_A, insp1)).de('PLA-02')?.fecha_cierre === null, reabre.error?.message)
 // Cerrar desde «Hallazgos» se ve en la matriz
 const h1 = p.hs.find((h) => h.clave === 'PLA-01')
+const completaH = await completarPlan(s.GESTOR_A, h1.id, ID.GESTOR_A)
+comprobar('El gestor completa el plan PLA-01 en la matriz', ok(completaH), completaH.error?.message)
 const cierraH = await s.USUARIO_A2.rpc('cerrar_hallazgo', { p_id: h1.id, p_comentario: 'Señal repuesta (ficticio)', p_foto_ruta: null, p_foto_bytes: null })
 comprobar('El responsable cierra el hallazgo desde «Hallazgos»', ok(cierraH), cierraH.error?.message)
 comprobar('El plan queda con fecha de levantamiento', (await planes(s.GESTOR_A, insp1)).de('PLA-01')?.fecha_cierre === HOY)

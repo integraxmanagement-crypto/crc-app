@@ -1,12 +1,12 @@
 # Pruebas del seguimiento de hallazgos (tarea 3.4-D, parte 2)
 
-Fecha: 2026-11-07T03:28:34.512Z · Base: crc-dev · Datos FICTICIOS · **undefined de undefined correctas**
+Fecha: 2026-11-16T13:04:39.216Z · Base: crc-dev · Datos FICTICIOS · **undefined de undefined correctas**
 
 ## 1. Nacen solos al recibir la inspección
 
-- ❌ Se registra una inspección con 2 X — {"id":"73c19cef-cf38-46de-9dba-3815b5900efc","estado":"grabada","huella":"8811bf6ad9c531756b97edc46772dbcb2205c9a6fe44074f27be8f82c1a26298","numero":204}
+- ❌ Se registra una inspección con 2 X — {"id":"3ccc73b1-5576-40c1-a6df-e8452b0e92b0","estado":"grabada","huella":"f80d59348f8e3712d47ed7a929adbae4f363191b9e9801e6b2b5b5ef2c999b4f","numero":218}
 - ❌ Nacen 2 hallazgos, uno por cada X — ["HAL-01","HAL-02"]
-- ❌ El que traía acción nace con responsable, plazo y acción — {"id":"b10b64e6-bcff-45de-b03b-414de6c33f2e","empresa_id":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50","inspeccion_id":"73c19cef-cf38-46de-9dba-3815b5900efc","plantilla_id":"25b5142c-0547-49b9-9217-de5a6f9a9ae7","sede_id":"5bfa9266-f5d4-4ab3-9986-97413d41194c","activo_id":"1bc96661-95ca-4527-8ce2-525d29ccf9ba","origen":"no_cumple","clave":"HAL-01","fila":null,"texto":"Señal visible (ficticio)","accion":"Reponer la señal (ficticio)","responsable_id":"ba30ec35-3d0a-4606-985f-08c3353c6fb4","plazo":"2026-11-15","estado":"abierto","severidad":null,"creado_en":"2026-11-07T03:28:20.686317+00:00","cerrado_en":null,"cerrado_por":null,"cierre_comentario":null,"cierre_foto_ruta":null,"cierre_foto_bytes":null,"anulado_motivo":null,"inspeccion_numero":204,"activo_codigo":"HAL-97315"}
+- ❌ El que traía acción nace con responsable, plazo y acción — {"id":"dcfa0d6c-0140-4710-bb7c-658d5e1bc6b7","empresa_id":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50","inspeccion_id":"3ccc73b1-5576-40c1-a6df-e8452b0e92b0","plantilla_id":"abefee82-4509-4e33-b811-3d6aa5cabfb7","sede_id":"5bfa9266-f5d4-4ab3-9986-97413d41194c","activo_id":"5dad5c87-00c3-49c9-95f8-cc40a29fb158","origen":"no_cumple","clave":"HAL-01","fila":null,"texto":"Señal visible (ficticio)","accion":"Reponer la señal (ficticio)","responsable_id":"ba30ec35-3d0a-4606-985f-08c3353c6fb4","plazo":"2026-11-15","estado":"abierto","severidad":null,"creado_en":"2026-11-16T13:04:29.245937+00:00","cerrado_en":null,"cerrado_por":null,"cierre_comentario":null,"cierre_foto_ruta":null,"cierre_foto_bytes":null,"anulado_motivo":null,"inspeccion_numero":218,"activo_codigo":"HAL-16360"}
 - ❌ El otro nace sin asignar
 - ❌ Llevan el formato, la sede y el equipo
 - ❌ Si la inspección llega dos veces, no se duplican
@@ -33,6 +33,8 @@ Fecha: 2026-11-07T03:28:34.512Z · Base: crc-dev · Datos FICTICIOS · **undefin
 
 ## 4. Cerrar con comentario y foto
 
+- ❌ Con la matriz de planes incompleta no se cierra — Antes de cerrarlo, completa en la matriz de gestión de planes de acción: Área
+- ❌ El gestor completa el plan en la matriz
 - ❌ Sin explicar qué se hizo no se cierra — Escribe qué se hizo para cerrarlo
 - ❌ El responsable sube la foto de cierre
 - ❌ Otra empresa no sube fotos de cierre
@@ -40,7 +42,7 @@ Fecha: 2026-11-07T03:28:34.512Z · Base: crc-dev · Datos FICTICIOS · **undefin
 - ❌ Otra empresa no puede cerrar — No autorizado
 - ❌ La foto debe estar en la carpeta del hallazgo — La foto no está en la carpeta del hallazgo
 - ❌ El responsable lo cierra con comentario y foto
-- ❌ Queda cerrado, con quién y la foto — {"estado":"cerrado","cerrado_por":"ba30ec35-3d0a-4606-985f-08c3353c6fb4","cierre_foto_ruta":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50/73c19cef-cf38-46de-9dba-3815b5900efc/cierre-b10b64e6-bcff-45de-b03b-414de6c33f2e-dd542da1.png"}
+- ❌ Queda cerrado, con quién y la foto — {"estado":"cerrado","cerrado_por":"ba30ec35-3d0a-4606-985f-08c3353c6fb4","cierre_foto_ruta":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50/3ccc73b1-5576-40c1-a6df-e8452b0e92b0/cierre-dcfa0d6c-0140-4710-bb7c-658d5e1bc6b7-b7dcf3ee.png"}
 - ❌ El gestor ve la foto de cierre
 - ❌ Otra empresa no ve la foto de cierre
 - ❌ No se cierra dos veces
@@ -55,11 +57,11 @@ Fecha: 2026-11-07T03:28:34.512Z · Base: crc-dev · Datos FICTICIOS · **undefin
 
 ## 6. Corrección y anulación de la inspección
 
-- ❌ El administrador corrige la inspección — {"estado":"corregida","huella":"fd4ca5055fba826886a631334815324ebbfd7c847ed8e1386ae0a8ab2d32e7b7","edicion":2}
-- ❌ El hallazgo que desapareció queda «anulado por corrección» — {"id":"c911c897-a905-47b8-9b19-3f64d956b3f5","empresa_id":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50","inspeccion_id":"73c19cef-cf38-46de-9dba-3815b5900efc","plantilla_id":"25b5142c-0547-49b9-9217-de5a6f9a9ae7","sede_id":"5bfa9266-f5d4-4ab3-9986-97413d41194c","activo_id":"1bc96661-95ca-4527-8ce2-525d29ccf9ba","origen":"no_cumple","clave":"HAL-02","fila":null,"texto":"Acceso libre (ficticio)","accion":"Despejar el acceso (ficticio)","responsable_id":"ba30ec35-3d0a-4606-985f-08c3353c6fb4","plazo":"2026-10-01","estado":"anulado","severidad":null,"creado_en":"2026-11-07T03:28:20.686317+00:00","cerrado_en":null,"cerrado_por":null,"cierre_comentario":null,"cierre_foto_ruta":null,"cierre_foto_bytes":null,"anulado_motivo":"Anulado por corrección de la inspección","inspeccion_numero":204,"activo_codigo":"HAL-97315"}
+- ❌ El administrador corrige la inspección — {"estado":"corregida","huella":"e89c6deb19baf9e3512131f9c60f06112e5c4f0034afe3a744192928d34614f6","edicion":2}
+- ❌ El hallazgo que desapareció queda «anulado por corrección» — {"id":"2906627d-91cc-4a14-9a65-eb4ba47bb506","empresa_id":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50","inspeccion_id":"3ccc73b1-5576-40c1-a6df-e8452b0e92b0","plantilla_id":"abefee82-4509-4e33-b811-3d6aa5cabfb7","sede_id":"5bfa9266-f5d4-4ab3-9986-97413d41194c","activo_id":"5dad5c87-00c3-49c9-95f8-cc40a29fb158","origen":"no_cumple","clave":"HAL-02","fila":null,"texto":"Acceso libre (ficticio)","accion":"Despejar el acceso (ficticio)","responsable_id":"ba30ec35-3d0a-4606-985f-08c3353c6fb4","plazo":"2026-10-01","estado":"anulado","severidad":null,"creado_en":"2026-11-16T13:04:29.245937+00:00","cerrado_en":null,"cerrado_por":null,"cierre_comentario":null,"cierre_foto_ruta":null,"cierre_foto_bytes":null,"anulado_motivo":"Anulado por corrección de la inspección","inspeccion_numero":218,"activo_codigo":"HAL-16360"}
 - ❌ Nace el hallazgo nuevo (HAL-03)
 - ❌ El cerrado sigue cerrado
 - ❌ No se duplica el que ya existía
-- ❌ Al anular la inspección, sus hallazgos abiertos se anulan — {"id":"77993843-5f82-40cb-a26d-38a1d6eed865","empresa_id":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50","inspeccion_id":"73c19cef-cf38-46de-9dba-3815b5900efc","plantilla_id":"25b5142c-0547-49b9-9217-de5a6f9a9ae7","sede_id":"5bfa9266-f5d4-4ab3-9986-97413d41194c","activo_id":"1bc96661-95ca-4527-8ce2-525d29ccf9ba","origen":"no_cumple","clave":"HAL-03","fila":null,"texto":"Batería cargada (ficticio)","accion":null,"responsable_id":null,"plazo":null,"estado":"anulado","severidad":null,"creado_en":"2026-11-07T03:28:32.933654+00:00","cerrado_en":null,"cerrado_por":null,"cierre_comentario":null,"cierre_foto_ruta":null,"cierre_foto_bytes":null,"anulado_motivo":"Inspección anulada","inspeccion_numero":204,"activo_codigo":"HAL-97315"}
+- ❌ Al anular la inspección, sus hallazgos abiertos se anulan — {"id":"ed856038-09f3-4b06-b28a-0e5fb68c1c46","empresa_id":"a6cdbf53-a50f-4da9-9c3d-bbf837259d50","inspeccion_id":"3ccc73b1-5576-40c1-a6df-e8452b0e92b0","plantilla_id":"abefee82-4509-4e33-b811-3d6aa5cabfb7","sede_id":"5bfa9266-f5d4-4ab3-9986-97413d41194c","activo_id":"5dad5c87-00c3-49c9-95f8-cc40a29fb158","origen":"no_cumple","clave":"HAL-03","fila":null,"texto":"Batería cargada (ficticio)","accion":null,"responsable_id":null,"plazo":null,"estado":"anulado","severidad":null,"creado_en":"2026-11-16T13:04:38.875382+00:00","cerrado_en":null,"cerrado_por":null,"cierre_comentario":null,"cierre_foto_ruta":null,"cierre_foto_bytes":null,"anulado_motivo":"Inspección anulada","inspeccion_numero":218,"activo_codigo":"HAL-16360"}
 - ❌ El que ya estaba cerrado no cambia
 - ❌ Un hallazgo anulado ya no se asigna

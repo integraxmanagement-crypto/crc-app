@@ -1,6 +1,6 @@
 # Prueba de la gestión de planes de acción
 
-Fecha: 2026-11-07 · crc-dev · empresa ficticia A.
+Fecha: 2026-11-16 · crc-dev · empresa ficticia A.
 
 ## 1. Los hallazgos llegan solos a la matriz de planes de acción
 
@@ -39,6 +39,7 @@ Fecha: 2026-11-07 · crc-dev · empresa ficticia A.
 - ✅ También cierra el hallazgo y deja anotado desde dónde
 - ✅ La fecha de levantamiento es la elegida
 - ✅ Reabrir el hallazgo reabre el plan
+- ✅ El gestor completa el plan PLA-01 en la matriz
 - ✅ El responsable cierra el hallazgo desde «Hallazgos»
 - ✅ El plan queda con fecha de levantamiento
 
@@ -65,4 +66,4 @@ Fecha: 2026-11-07 · crc-dev · empresa ficticia A.
 - ✅ El administrador la aprueba y se oculta esa columna
 - ✅ Se vuelve a mostrar
 
-**Resultado: 48 de 48**
+**Resultado: 49 de 49**

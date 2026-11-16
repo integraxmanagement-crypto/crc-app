@@ -113,3 +113,28 @@ export async function formatoDeEmpresa(c, empresa, codigo, fecha) {
   if (pub.error) throw new Error(`No se pudo publicar ${codigo}: ${pub.error.message}`)
   return { loto: id, id, version: v }
 }
+
+/**
+ * Completa en la matriz de planes de acción la fila de un hallazgo (desde el 09/11/2026 no se cierra un plan con la matriz incompleta).
+ * Conserva lo que la fila ya tiene y rellena con datos ficticios solo lo que falta. `c` debe poder gestionar la matriz de esa sede.
+ */
+export async function completarPlan(c, hallazgoId, respAcr) {
+  const { data: f, error } = await c.from('condiciones').select('*').eq('hallazgo_id', hallazgoId).eq('matriz', 'planes').maybeSingle()
+  if (error || !f) return { error: error ?? { message: 'El hallazgo no tiene fila en la matriz de planes' } }
+  const area = (await c.from('unidades').select('id, nombre').eq('empresa_id', f.empresa_id).eq('nivel', 'area').eq('vigente', true).limit(1)).data?.[0]
+  const d = f.datos ?? {}
+  const hoy = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)
+  const datos = {
+    ...d,
+    area: d.area || area?.nombre || 'Área ficticia',
+    ...(d.area_id || !area ? {} : { area_id: area.id }),
+    descripcion_hallazgo: d.descripcion_hallazgo || 'Hallazgo de prueba (ficticio)',
+    resp_acr: d.resp_acr || respAcr,
+    fecha_hallazgo: d.fecha_hallazgo || hoy,
+    accion_correctiva: d.accion_correctiva || 'Acción de prueba (ficticia)',
+    resp_levantamiento: d.resp_levantamiento || respAcr,
+    // La fecha programada no puede ser anterior a la del hallazgo
+    fecha_programada: [f.fecha_programada || d.fecha_programada || hoy, d.fecha_hallazgo || hoy].sort().at(-1),
+  }
+  return c.rpc('guardar_condicion', { p_id: f.id, p_sede: f.sede_id, p_datos: datos, p_borrador: false, p_matriz: 'planes' })
+}

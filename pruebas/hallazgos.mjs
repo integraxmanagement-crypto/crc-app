@@ -4,7 +4,7 @@
 // Uso: node pruebas/hallazgos.mjs   (cada corrida crea un tipo de activo, un formato, un equipo y 1 inspección ficticios)
 import { randomInt, randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { PNG_FICTICIO, cliente, comprobar, ingresarComo, llamarFuncion, resultados, resumen } from './comun.mjs'
+import { PNG_FICTICIO, cliente, completarPlan, comprobar, ingresarComo, llamarFuncion, resultados, resumen } from './comun.mjs'
 
 const grupos = []
 function seccion(titulo) {
@@ -91,6 +91,10 @@ const ep = await s.USUARIO_A2.rpc('hallazgo_en_proceso', { p_id: h1.id })
 comprobar('El responsable lo marca «en proceso»', !ep.error, ep.error?.message)
 
 seccion('4. Cerrar con comentario y foto')
+const sinMatriz = await s.USUARIO_A2.rpc('cerrar_hallazgo', { p_id: h1.id, p_comentario: 'Señal repuesta (ficticio)', p_foto_ruta: null, p_foto_bytes: null })
+comprobar('Con la matriz de planes incompleta no se cierra', /completa en la matriz/.test(sinMatriz.error?.message ?? ''), sinMatriz.error?.message)
+const completa = await completarPlan(s.GESTOR_A, h1.id, ID.GESTOR_A)
+comprobar('El gestor completa el plan en la matriz', !completa.error, completa.error?.message)
 const corto = await s.USUARIO_A2.rpc('cerrar_hallazgo', { p_id: h1.id, p_comentario: 'ok', p_foto_ruta: null, p_foto_bytes: null })
 comprobar('Sin explicar qué se hizo no se cierra', Boolean(corto.error), corto.error?.message)
 const ruta = `${A}/${insp}/cierre-${h1.id}-${randomUUID().slice(0, 8)}.png`

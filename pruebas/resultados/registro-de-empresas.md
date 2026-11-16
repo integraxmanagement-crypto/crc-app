@@ -1,6 +1,6 @@
 # Pruebas del registro de empresas · CRC tarea 3.2
 
-Ejecutadas: 5/11/2026, 4:24:57 p. m. (hora de Lima) · Proyecto Supabase `crc-dev` · Solo datos ficticios.
+Ejecutadas: 16/11/2026, 12:23:14 a. m. (hora de Lima) · Proyecto Supabase `crc-dev` · Solo datos ficticios.
 
 **Resultado: 74 de 74 pruebas pasaron.**
 
@@ -117,5 +117,5 @@ Cada prueba ingresa con una persona ficticia por la misma puerta que usa la app 
 
 | Resultado | Prueba | Detalle |
 |---|---|---|
-| ✅ Pasa | Se encontraron las tablas de public en las migraciones | 51 tablas |
+| ✅ Pasa | Se encontraron las tablas de public en las migraciones | 57 tablas |
 | ✅ Pasa | Ninguna tabla de public deja escribir directo a anon ni a authenticated |  |

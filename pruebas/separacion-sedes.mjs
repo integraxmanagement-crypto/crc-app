@@ -6,7 +6,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { revisarPermisosTablas } from './permisos-tablas.mjs'
-import { PNG_FICTICIO, claveFuerte, cuentas, formatoDeEmpresa, guardarCuenta, ingresarComo, llamarFuncion, comprobar, resultados, resumen } from './comun.mjs'
+import { PNG_FICTICIO, claveFuerte, completarPlan, cuentas, formatoDeEmpresa, guardarCuenta, ingresarComo, llamarFuncion, comprobar, resultados, resumen } from './comun.mjs'
 
 const grupos = []
 function seccion(titulo) {
@@ -206,6 +206,9 @@ comprobar('Admin de la sede 2 sí los ve', (await hz('ADMSEDE_C2')).some((h) => 
 const hid = [...hz2].filter((h) => h.estado === 'abierto').sort((x, y) => String(y.creado_en).localeCompare(String(x.creado_en)))[0]?.id
 const g1 = await s.ADMSEDE_C1.rpc('gestionar_hallazgo', { p_id: hid, p_datos: { responsable_id: ID.ADMSEDE_C1, plazo: '2026-12-31', accion: 'Intruso' } })
 comprobar('Admin de la sede 1 NO gestiona un plan de acción de la sede 2', SIN_PERMISO(g1), g1.error?.message)
+// La matriz se completa antes, para que el rechazo sea por la sede y no por faltar columnas
+const cp = await completarPlan(s.ADMSEDE_C2, hid, ID.ADMSEDE_C2)
+comprobar('Admin de la sede 2 completa el plan en la matriz de su sede', !cp.error, cp.error?.message)
 const g2 = await s.ADMSEDE_C1.rpc('cerrar_hallazgo', { p_id: hid, p_comentario: 'Intruso', p_foto_ruta: null, p_foto_bytes: null })
 comprobar('Admin de la sede 1 NO cierra un plan de acción de la sede 2', SIN_PERMISO(g2), g2.error?.message)
 const g3 = await s.ADMSEDE_C2.rpc('gestionar_hallazgo', { p_id: hid, p_datos: { responsable_id: ID.GESTOR_C2, plazo: '2026-12-31', accion: 'Revisar el tablero (ficticio)' } })
