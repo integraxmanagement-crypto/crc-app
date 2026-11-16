@@ -8,7 +8,7 @@ table{border-collapse:collapse;width:100%;margin:.5em 0}th{background:#0B3C5D;co
 .aviso{border-left:4px solid #b4432f;background:#fbeeeb;padding:8px 14px;margin:1em 0}</style></head><body>
 <h1>Rendimiento, caché, prueba de carga y textos legales</h1>
 <p class="meta">Fechas: 2026-11-14 a 2026-11-16 · ID Gantt: nuevo pedido del dueño (5 puntos) · Estado: <span class="tag">Hecho en crc-dev</span> <span class="pend">Sin publicar</span></p>
-<p>Repositorio: <code>crc-app</code>, rama <code>seguridad/bloqueo-simultaneo-y-cabeceras</code>, commits locales <code>22c5603</code> a <code>feb934b</code> (sin subir a GitHub; la publicación la decide el dueño). Base de datos: Supabase <code>crc-dev</code> (plan gratuito, sin costo). Sin librerías nuevas. Solo datos ficticios.</p>
+<p>Repositorio: <code>crc-app</code>, rama <code>seguridad/bloqueo-simultaneo-y-cabeceras</code>, commits locales <code>22c5603</code> a <code>5e3e1b5</code> (sin subir a GitHub; la publicación la decide el dueño). Base de datos: Supabase <code>crc-dev</code> (plan gratuito, sin costo). Sin librerías nuevas. Solo datos ficticios.</p>
 
 <div class="caja"><b>En resumen:</b> el dueño pidió cinco cosas: revisar consultas e índices, una estrategia de caché, pasar tareas pesadas a segundo plano, una prueba de carga y la parte legal. La app era lenta por cómo se calculaban las reglas de seguridad, no por falta de índices: se corrigió sin cambiar quién ve qué y leer quedó unas 12 veces más rápido. Se agregó caché en tres frentes. La prueba de carga llegó a <b>100 personas a la vez sin ninguna falla</b>. La parte legal quedó construida como <b>borrador</b>: falta la revisión de un abogado y los datos de la empresa. Además, la contraseña inicial pasó de 12 caracteres al azar a 10 fáciles de teclear.</div>
 
@@ -99,7 +99,7 @@ table{border-collapse:collapse;width:100%;margin:.5em 0}th{background:#0B3C5D;co
 <li>La aceptación se exige en la pantalla, no en el servidor.</li>
 <li>Las normas se revisaron sin consultar fuentes externas: el abogado debe confirmarlas.</li>
 <li>Vistos de paso, sin tocar: el pie de la pantalla de ingreso dice «Versión 0.9.6» y el campo de DNI tiene un filtro mal escrito.</li>
-<li>16 commits locales sin publicar.</li>
+<li>17 commits locales sin publicar.</li>
 </ul>
 
 <h2>Observaciones</h2>
