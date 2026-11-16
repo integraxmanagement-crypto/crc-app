@@ -1,0 +1,113 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rendimiento, caché, prueba de carga y textos legales</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:0 auto;padding:24px 16px;color:#1c2b36;background:#fff;line-height:1.5}
+h1{color:#0B3C5D;border-bottom:3px solid #1BA39C;padding-bottom:8px}h2{color:#0B3C5D;margin-top:2em}h3{color:#0B3C5D;font-size:1em;margin:1.2em 0 .3em}
+code{background:#eef5f7;padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;width:100%;margin:.5em 0}th{background:#0B3C5D;color:#fff;text-align:left}th,td{padding:7px 10px;border-bottom:1px solid #d5e3e8;vertical-align:top}
+.tag{background:#1BA39C;color:#fff;padding:2px 8px;border-radius:10px;font-size:.85em}.pend{background:#d98e04;color:#fff;padding:2px 8px;border-radius:10px;font-size:.85em}
+.meta{color:#4a6273}.ok{color:#0e7068;font-weight:600}
+.caja{border-left:4px solid #1BA39C;background:#f3f8f8;padding:8px 14px;margin:1em 0}
+.aviso{border-left:4px solid #b4432f;background:#fbeeeb;padding:8px 14px;margin:1em 0}</style></head><body>
+<h1>Rendimiento, caché, prueba de carga y textos legales</h1>
+<p class="meta">Fechas: 2026-11-14 a 2026-11-16 · ID Gantt: nuevo pedido del dueño (5 puntos) · Estado: <span class="tag">Hecho en crc-dev</span> <span class="pend">Sin publicar</span></p>
+<p>Repositorio: <code>crc-app</code>, rama <code>seguridad/bloqueo-simultaneo-y-cabeceras</code>, commits locales <code>22c5603</code> a <code>feb934b</code> (sin subir a GitHub; la publicación la decide el dueño). Base de datos: Supabase <code>crc-dev</code> (plan gratuito, sin costo). Sin librerías nuevas. Solo datos ficticios.</p>
+
+<div class="caja"><b>En resumen:</b> el dueño pidió cinco cosas: revisar consultas e índices, una estrategia de caché, pasar tareas pesadas a segundo plano, una prueba de carga y la parte legal. La app era lenta por cómo se calculaban las reglas de seguridad, no por falta de índices: se corrigió sin cambiar quién ve qué y leer quedó unas 12 veces más rápido. Se agregó caché en tres frentes. La prueba de carga llegó a <b>100 personas a la vez sin ninguna falla</b>. La parte legal quedó construida como <b>borrador</b>: falta la revisión de un abogado y los datos de la empresa. Además, la contraseña inicial pasó de 12 caracteres al azar a 10 fáciles de teclear.</div>
+
+<h2>Paso 0 · Contraseña inicial de 10 caracteres (14/11)</h2>
+<ul>
+<li>El dueño observó que la contraseña inicial era de 12 caracteres con símbolos raros, difícil de dictar y teclear.</li>
+<li>Ahora es de 10: cinco letras o números, un guion y cuatro más (sin 0, O, 1, l ni I para no confundir). Sigue cumpliendo las reglas de contraseña y se cambia obligatoriamente en el primer ingreso.</li>
+<li>Funciones desplegadas en crc-dev: <code>crear-cuenta</code>, <code>dar-contrasena</code> y <code>carga-personal</code>. Commit <code>22c5603</code>.</li>
+<li><b>Para Cowork:</b> las decisiones D-30 y D-31 todavía dicen «12 caracteres»; ahora son 10.</li>
+</ul>
+
+<h2>Paso 1 · Consultas e índices</h2>
+<ul>
+<li><b>Hallazgo:</b> las tablas son pequeñas, pero una consulta tardaba unas 180 milésimas de segundo (0,3 sin reglas). Las reglas de seguridad por fila volvían a averiguar, por <b>cada fila</b>, quién es la persona, su empresa, su rol y sus sedes.</li>
+<li><b>Arreglo:</b> eso se averigua ahora <b>una vez por consulta</b>. Migración <code>20261115024043_reglas_que_calculan_una_vez</code>: tres listas nuevas en el esquema <code>app</code> (sedes visibles, cuentas por sede, inspecciones donde firmo) y las reglas de lectura de 23 tablas reescritas con el mismo significado. Las funciones <code>app.puedo_*</code> que usan las acciones de escritura no cambiaron.</li>
+<li><b>Comprobación («huella»):</b> 43 personas ficticias, una por cada combinación de empresa, rol, sedes, estado y facultades, más el dueño de la plataforma. Antes y después ven <span class="ok">exactamente las mismas filas en todas las tablas</span>. Leer todas las tablas para las 43 bajó de 165 a 13 segundos.</li>
+<li>Índices: 86 relaciones sin índice y 6 índices sin uso, solo informativo; con el volumen actual no pesan. Revisar cuando haya datos reales.</li>
+<li>Pruebas puestas al día: ocho pruebas de cierre de planes fallaban desde la regla del 09/11 (no se cierra un plan con la matriz incompleta). Ahora completan la matriz antes y comprueban que sin completarla no se cierra. Commit <code>6380e80</code>.</li>
+</ul>
+
+<h2>Paso 2 · Caché</h2>
+<ul>
+<li><b>Perfil en una llamada:</b> función <code>mi_perfil()</code> en lugar de 6 o 7 consultas al entrar o volver a la app.</li>
+<li><b>Campana en una llamada:</b> función <code>mis_avisos()</code> en lugar de 3 o 4 consultas cada 2 minutos; con la pestaña oculta no consulta.</li>
+<li>Ambas funciones corren con las reglas de quien consulta. Migración <code>20261116131436_perfil_y_avisos_en_una_llamada</code>.</li>
+<li><b>Memoria corta de listas</b> (<code>src/cache.ts</code>): sedes, áreas, puestos, formatos, tipos de activo, catálogo de EPP, columnas de matrices y personas se guardan hasta 5 minutos en la memoria de la pestaña. Se borra al guardar cualquier cosa, al cerrar sesión y al cambiar de cuenta. No guarda permisos ni datos que cambian seguido.</li>
+<li>Prueba nueva <code>pruebas/perfil-y-avisos.mjs</code>: 12 cuentas ficticias reciben lo mismo que con las consultas de antes. El dueño probó la app con sesión iniciada: «está todo ok».</li>
+</ul>
+
+<h2>Paso 3 · Tareas en segundo plano</h2>
+<ul>
+<li>Se revisó y <b>no se construyó nada</b>, por decisión del dueño. La app no envía correos; los reportes de Excel y PDF se arman en el navegador de cada persona y no cargan al servidor; las inspecciones sin señal ya usan una cola.</li>
+<li>La carga de personal se deja como está: en segundo plano habría que guardar las contraseñas iniciales en algún lado, y la decisión vigente es mostrarlas una sola vez.</li>
+</ul>
+
+<h2>Paso 4 · Prueba de carga</h2>
+<p>Autorizada por el dueño: hasta 100 personas a la vez, leyendo y también guardando. Script <code>pruebas/prueba-de-carga.mjs</code>, sin librerías nuevas, contra crc-dev, 90 segundos por escalón.</p>
+<table><tr><th>Personas a la vez</th><th>Pedidos por segundo</th><th>Fallas</th><th>La mitad tarda</th><th>95 % tarda menos de</th><th>El peor</th></tr>
+<tr><td>10</td><td>6</td><td>0</td><td>0,19 s</td><td>0,38 s</td><td>0,8 s</td></tr>
+<tr><td>25</td><td>15</td><td>0</td><td>0,12 s</td><td>0,38 s</td><td>2,1 s</td></tr>
+<tr><td>50</td><td>30</td><td>0</td><td>0,19 s</td><td>0,37 s</td><td>1,5 s</td></tr>
+<tr><td>100</td><td>61</td><td>0</td><td>0,19 s</td><td>0,54 s</td><td>4,9 s</td></tr></table>
+<ul>
+<li><span class="ok">10 432 pedidos, 0 fallas</span>, incluidas 130 inspecciones registradas durante la prueba.</li>
+<li>Único punto débil: la lista de personas (5 % más lento en 3,2 s con 100 personas). Tenía el mismo defecto que las reglas. Corregida con la migración <code>20261116135336_lista_de_personas_calcula_una_vez</code>: 38 personas ficticias reciben la misma lista y el 5 % más lento bajó a 0,33 s.</li>
+<li><b>Límites:</b> las 100 personas simuladas compartían 11 cuentas ficticias (no se midieron 100 ingresos simultáneos); crc-dev tiene pocos datos; no incluye subir fotos. Conviene repetirla en el entorno del piloto cuando tenga volumen.</li>
+<li>Quedaron en la empresa ficticia A de crc-dev formatos, equipos, inspecciones y planes ficticios llamados «CARGA».</li>
+</ul>
+
+<h2>Paso 5 · Parte legal (borrador)</h2>
+<ul>
+<li><b>Pantalla de aceptación:</b> una vez después de ingresar, con la casilla sin marcar; se vuelve a pedir solo si los textos cambian de versión.</li>
+<li><b>Registro:</b> tablas <code>terminos_versiones</code> y <code>terminos_aceptaciones</code>; el servidor anota quién, qué versión y cuándo. Nadie escribe, cambia ni borra por fuera de la acción <code>aceptar_terminos()</code>. Cada persona ve la suya; el dueño de la plataforma, todas. Migración <code>20261116140623_aceptacion_de_terminos</code>.</li>
+<li><b>Textos:</b> política de privacidad, términos y condiciones y aviso de cookies, visibles también sin sesión, con etiqueta «Borrador» y datos por completar entre corchetes.</li>
+<li><b>Aviso de cookies informativo:</b> la app no usa cookies de publicidad ni de seguimiento; solo guarda lo necesario para funcionar.</li>
+<li><b>Licencias de software libre:</b> 38 librerías viajan en la app, todas con licencias que permiten uso comercial. Hay una pantalla con la lista y un archivo con los textos completos; <code>scripts/licencias.mjs</code> corre en cada compilación y la detiene si aparece una licencia no permitida.</li>
+<li>Prueba <code>pruebas/perfil-y-avisos.mjs</code>: <span class="ok">48 de 48</span>. Flujo recorrido en el navegador con una cuenta ficticia.</li>
+</ul>
+
+<h2>Pruebas al cierre</h2>
+<p>Separación entre empresas <span class="ok">106 de 106</span> · separación por sedes <span class="ok">173 de 173</span> · usuarios <span class="ok">82 de 82</span> · perfil, avisos y términos <span class="ok">48 de 48</span> · hallazgos <span class="ok">46 de 46</span> · planes <span class="ok">49 de 49</span>. Corridas el 14 y 15/11 tras el cambio de reglas: empresas 74/74, cese 13/13, candado 17/17, facultades 164/164, carga 53/53, carga Excel 48/48, condiciones 145/145, PASST 94/94, 11/11 y 12/12, inspecciones 60/60. No se corrieron <code>bloqueo</code>, <code>primer-ingreso</code> ni <code>reglas-contrasena</code>.</p>
+
+<h2>(a) Decisiones del dueño</h2>
+<ul>
+<li>Contraseña inicial de 10 caracteres fáciles de teclear.</li>
+<li>Corregir las reglas de seguridad en crc-dev con pruebas de separación.</li>
+<li>Caché en tres pasos, sin instalar librerías, con listas guardadas hasta 5 minutos.</li>
+<li>Punto 3: no construir nada por ahora.</li>
+<li>Prueba de carga hasta 100 personas, leyendo y guardando.</li>
+<li>Aceptación de términos una vez tras ingresar; aviso de cookies informativo; registrar quién, versión, fecha y hora (sin IP ni navegador); textos con espacios por completar.</li>
+</ul>
+
+<h2>(b) Decisiones que dejó el asistente por defecto</h2>
+<ul>
+<li>La aceptación va después del cambio obligatorio de contraseña.</li>
+<li>Los enlaces a los textos legales van al pie de la app, también en la pantalla de ingreso.</li>
+<li>Con una versión nueva de los textos, todas las personas vuelven a aceptar.</li>
+<li>La memoria de listas se refresca por detrás pasados 30 segundos.</li>
+</ul>
+
+<h2>(c) Pendientes y riesgos</h2>
+<div class="aviso"><b>No publicar con empresas reales todavía:</b> al publicar, todas las personas verán la pantalla de aceptación con textos en borrador y corchetes.</div>
+<ul>
+<li>Revisión de un abogado: plazos de conservación, límites de responsabilidad, valor legal de la firma en la app, fuero y libro de reclamaciones.</li>
+<li>Datos de la empresa para los textos: razón social, RUC, domicilio y correo de contacto.</li>
+<li>Los datos salen del Perú (base en São Paulo, Brasil; proveedores de Estados Unidos): flujo transfronterizo por comunicar a la autoridad de datos personales.</li>
+<li>El mapa de sismos usa imágenes de Esri, un servicio con condiciones propias: confirmar que su uso gratuito cubre una app comercial.</li>
+<li>La aceptación se exige en la pantalla, no en el servidor.</li>
+<li>Las normas se revisaron sin consultar fuentes externas: el abogado debe confirmarlas.</li>
+<li>Vistos de paso, sin tocar: el pie de la pantalla de ingreso dice «Versión 0.9.6» y el campo de DNI tiene un filtro mal escrito.</li>
+<li>16 commits locales sin publicar.</li>
+</ul>
+
+<h2>Observaciones</h2>
+<ul>
+<li>Se cambiaron reglas de lectura de tablas que usan los módulos de contratistas y medio ambiente (<code>personas</code>, <code>vinculos</code>); las columnas no cambiaron. No se tocaron las carpetas de esos módulos: el dueño decide si hay que actualizar el esquema.</li>
+<li>No se tocó el Excel del Gantt.</li>
+</ul>
+
+<h2>Siguiente paso</h2>
+<p>El dueño decide cuándo publicar. Antes de usar los textos legales con empresas reales: abogado y datos de la empresa.</p>
+</body></html>
