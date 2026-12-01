@@ -659,3 +659,26 @@
   color: var(--ink);
   white-space: pre-wrap;
 }
+
+/* ───── Suma de 20 puntos (01/12/2026) ───── */
+.cap-suma {
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+}
+.cap-suma-ok {
+  border-color: var(--ok-dot);
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.cap-suma-falta {
+  border-color: var(--aviso-borde);
+  background: var(--aviso-bg);
+  color: var(--aviso-fg);
+}
+
+.cap-borrador {
+  color: var(--aviso-solid);
+  font-weight: 700;
+}

@@ -260,7 +260,10 @@ function PreguntaParaDar({ numero, pregunta: p, valor, onCambio }: { numero: num
       )}
       {p.tipo === 'unir' && p.opciones && !Array.isArray(p.opciones) && (
         <div className="cap-unir">
-          <small className="ayuda">Elige con qué va cada elemento de la izquierda.</small>
+          <small className="ayuda">
+            Elige con qué va cada elemento de la izquierda.
+            {!p.opcional && ` Cada par bien unido vale ${nota(Number(p.puntaje) / p.opciones.izquierda.length)} ${Number(p.puntaje) / p.opciones.izquierda.length === 1 ? 'punto' : 'puntos'}.`}
+          </small>
           {p.opciones.izquierda.map((iz) => {
             const actual = valor && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Record<string, string>) : {}
             const der = (p.opciones as { derecha: Opcion[] }).derecha

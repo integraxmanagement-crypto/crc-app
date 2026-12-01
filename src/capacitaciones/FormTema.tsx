@@ -128,7 +128,11 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
   }, [id, online, perfil.empresaId])
 
   const arbol = useMemo(() => ordenarUnidades(unidades.filter((u) => u.vigente || areas.includes(u.id))), [unidades, areas])
-  const total = preguntas.reduce((s, p) => s + (p.opcional ? 0 : Number(p.puntaje.replace(',', '.')) || 0), 0)
+  const total = Math.round(100 * preguntas.reduce((s, p) => s + (p.opcional ? 0 : Number(p.puntaje.replace(',', '.')) || 0), 0)) / 100
+  // La nota es de 0 a 20: la evaluación tiene que sumar 20 puntos (pedido del dueño, 01/12/2026). Si no, solo se guarda como borrador.
+  const sumaCompleta = total === 20
+  const [confirmarBorrador, setConfirmarBorrador] = useState(false)
+  const puntos = (n: number) => n.toLocaleString('es-PE', { maximumFractionDigits: 2 })
 
   const cambiar = (llave: number, cambio: Partial<Edicion>) => setPreguntas((ps) => ps.map((p) => (p.llave === llave ? { ...p, ...cambio } : p)))
   const mover = (i: number, d: -1 | 1) =>
@@ -157,6 +161,10 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
   async function guardar(ev: FormEvent) {
     ev.preventDefault()
     if (!general && !sede) return setError('Elige la sede del tema.')
+    if (!sumaCompleta && !confirmarBorrador && !bloqueado) {
+      setConfirmarBorrador(true)
+      return
+    }
     const datos: DatosTema = {
       titulo, descripcion, grupo_id: grupo, sede_id: sede || null, con_video: conVideo, video_url: conVideo ? url.trim() : '',
       obligatorio, nota_minima: Number(minima.replace(',', '.')), vigencia_meses: renueva ? Number(meses) : null,
@@ -298,7 +306,11 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
         <p className="nota">Intentos libres: si no llega a la nota mínima puede volver a darlo, y cuenta su mejor nota.</p>
       </Seccion>
 
-      <Seccion titulo={`5. Evaluación · ${preguntas.length} ${preguntas.length === 1 ? 'pregunta' : 'preguntas'} · ${total} puntos`}>
+      <Seccion titulo={`5. Evaluación · ${preguntas.length} ${preguntas.length === 1 ? 'pregunta' : 'preguntas'}`}>
+        <p className={`cap-suma ${sumaCompleta ? 'cap-suma-ok' : 'cap-suma-falta'}`} role="status">
+          Suma de puntajes: <b>{puntos(total)} de 20</b>
+          {sumaCompleta ? ' · lista para lanzar' : total < 20 ? ` · faltan ${puntos(20 - total)}` : ` · sobran ${puntos(total - 20)}`}
+        </p>
         {bloqueado && (
           <p className="cap-aviso" role="note">
             Ya hay personas que dieron este examen: las preguntas no se pueden cambiar, para que todos sean evaluados igual. Puedes cambiar los demás datos. Si necesitas otro examen, crea un tema nuevo.
@@ -371,8 +383,14 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
                 <div className="cap-fila">
                   <label className="field cap-corto">
                     <span>Puntaje</span>
-                    <input type="text" inputMode="decimal" value={p.opcional ? '0' : p.puntaje} maxLength={5} disabled={p.opcional} onChange={(e) => cambiar(p.llave, { puntaje: e.target.value })} />
+                    <input type="text" inputMode="decimal" value={p.opcional ? '0' : p.puntaje} maxLength={5} disabled={p.opcional} onChange={(e) => (cambiar(p.llave, { puntaje: e.target.value }), setConfirmarBorrador(false))} />
                   </label>
+                  {p.tipo === 'unir' && !p.opcional && (
+                    <small className="ayuda">
+                      El puntaje se reparte entre los {p.pares.length} pares: cada par bien unido vale {puntos((Number(p.puntaje.replace(',', '.')) || 0) / p.pares.length)}{' '}
+                      {(Number(p.puntaje.replace(',', '.')) || 0) / p.pares.length === 1 ? 'punto' : 'puntos'}.
+                    </small>
+                  )}
                   <label className="check-linea">
                     <input type="checkbox" checked={p.opcional} onChange={(e) => cambiar(p.llave, { opcional: e.target.checked })} /> Opcional: no se evalúa (sirve para mejora)
                   </label>
@@ -401,10 +419,21 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
       </Seccion>
 
       <Aviso>{error}</Aviso>
+      {confirmarBorrador && !sumaCompleta && (
+        <p className="cap-aviso" role="alert">
+          La evaluación suma {puntos(total)} puntos y la nota es sobre 20: {total < 20 ? `faltan ${puntos(20 - total)}` : `sobran ${puntos(total - 20)}`}. Puedes guardarlo como <b>borrador</b>{' '}
+          (queda inactivo) para completarlo o revisarlo después, pero no se podrá lanzar hasta que sume 20.
+        </p>
+      )}
       <div className="acciones">
         <button className="btn" type="submit" disabled={guardando}>
-          <Save size={18} aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar tema'}
+          <Save size={18} aria-hidden="true" /> {guardando ? 'Guardando…' : confirmarBorrador && !sumaCompleta ? 'Guardar como borrador' : 'Guardar tema'}
         </button>
+        {confirmarBorrador && !sumaCompleta && (
+          <button className="btn-sec" type="button" onClick={() => setConfirmarBorrador(false)}>
+            Seguir editando
+          </button>
+        )}
         <button className="btn-link" type="button" onClick={() => ir('/capacitaciones')}>Cancelar</button>
       </div>
     </form>

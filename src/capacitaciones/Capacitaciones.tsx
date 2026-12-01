@@ -144,6 +144,10 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
                       <td>{t.cap_preguntas?.[0]?.count ?? 0}</td>
                       <td>
                         <span className={`cap-estado cap-${t.estado}`}>{t.estado === 'lanzado' ? 'Lanzado' : 'Inactivo'}</span>
+                        {puedoEditar(t) && t.puntos && (() => {
+                          const suma = Math.round(100 * t.puntos.reduce((s, x) => s + (x.opcional ? 0 : Number(x.puntaje)), 0)) / 100
+                          return suma !== 20 ? <small className="cap-sub cap-borrador">{t.estado === 'inactivo' ? 'Borrador · ' : ''}suma {suma.toLocaleString('es-PE')} de 20</small> : null
+                        })()}
                       </td>
                       {gestiona && (
                         <td className="cap-acciones">

@@ -48,6 +48,8 @@ export type Tema = {
   sedes: { nombre: string } | null
   cap_grupos: { nombre: string } | null
   cap_preguntas: { count: number }[]
+  // Puntajes de las preguntas: solo llegan a quien puede editar el tema (a los demás, lista vacía).
+  puntos?: { puntaje: number; opcional: boolean }[]
 }
 
 export const ROL_ADICIONAL: Record<RolAdicional, string> = { miembro_comite: 'Comité de SST', brigadista: 'Brigadistas', monitor_seguridad: 'Monitores de seguridad' }
@@ -71,7 +73,7 @@ export const listarTemas = () =>
   leer<Tema[]>(
     db()
       .from('cap_temas')
-      .select('*, sedes(nombre), cap_grupos(nombre), cap_preguntas(count)')
+      .select('*, sedes(nombre), cap_grupos(nombre), cap_preguntas(count), puntos:cap_preguntas(puntaje, opcional)')
       .order('estado')
       .order('titulo'),
   )

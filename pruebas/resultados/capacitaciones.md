@@ -1,6 +1,6 @@
 # Prueba de Capacitaciones · paso 1 (base de datos y seguridad)
 
-Fecha: 2026-12-01T12:36:09.911Z · Base: crc-dev · Datos FICTICIOS · **86 de 86 correctas**
+Fecha: 2026-12-01T13:24:54.889Z · Base: crc-dev · Datos FICTICIOS · **91 de 91 correctas**
 
 ## 1. Grupos y quién crea temas
 
@@ -117,3 +117,11 @@ Fecha: 2026-12-01T12:36:09.911Z · Base: crc-dev · Datos FICTICIOS · **86 de 8
 - ✅ Nadie cambia un tema directo (solo por las acciones)
 - ✅ Nadie se pone nota directo
 - ✅ Sin sesión no se ve nada
+
+## 11. La evaluación debe sumar 20 puntos
+
+- ✅ Un tema que suma 10 puntos se puede guardar (como borrador)
+- ✅ …pero no se puede lanzar: avisa cuánto suma
+- ✅ Un tema que suma 20 se lanza
+- ✅ Si un tema lanzado se edita y deja de sumar 20, vuelve a inactivo (borrador)
+- ✅ Las preguntas opcionales no cuentan en la suma (20 + opcional se lanza)

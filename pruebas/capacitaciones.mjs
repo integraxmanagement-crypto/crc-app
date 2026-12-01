@@ -223,6 +223,23 @@ const directoInt = await s.USUARIO_A2.from('cap_intentos').update({ nota: 20, es
 comprobar('Nadie se pone nota directo', Boolean(directoInt.error) || (directoInt.data ?? []).length === 0, directoInt.error?.message)
 comprobar('Sin sesión no se ve nada', Boolean((await cliente().rpc('cap_mis_capacitaciones')).error) && ((await cliente().from('cap_temas').select('id')).data ?? []).length === 0)
 
+seccion('11. La evaluación debe sumar 20 puntos')
+{
+  const diez = preguntas().slice(0, 2) // 4 + 6 = 10 puntos
+  const b1 = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: null, p_datos: tema({ titulo: `Suma 10 CAP ${SUF}`, con_video: false, video_url: null, preguntas: diez }) })
+  comprobar('Un tema que suma 10 puntos se puede guardar (como borrador)', !b1.error, b1.error?.message)
+  const l1 = await s.ADMIN_A.rpc('cap_cambiar_estado', { p_tema: b1.data, p_estado: 'lanzado' })
+  comprobar('…pero no se puede lanzar: avisa cuánto suma', /suman 10 y deben sumar 20/.test(l1.error?.message ?? ''), l1.error?.message)
+  const b2 = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: null, p_datos: tema({ titulo: `Suma 20 CAP ${SUF}`, con_video: false, video_url: null }) })
+  const l2 = await s.ADMIN_A.rpc('cap_cambiar_estado', { p_tema: b2.data, p_estado: 'lanzado' })
+  comprobar('Un tema que suma 20 se lanza', !l2.error, l2.error?.message)
+  const e2 = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: b2.data, p_datos: tema({ titulo: `Suma 20 CAP ${SUF}`, con_video: false, video_url: null, preguntas: diez }) })
+  const estado = (await s.ADMIN_A.from('cap_temas').select('estado').eq('id', b2.data).single()).data?.estado
+  comprobar('Si un tema lanzado se edita y deja de sumar 20, vuelve a inactivo (borrador)', !e2.error && estado === 'inactivo', `${e2.error?.message ?? ''} ${estado}`)
+  const op = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: null, p_datos: tema({ titulo: `Suma con opcional CAP ${SUF}`, con_video: false, video_url: null }) })
+  comprobar('Las preguntas opcionales no cuentan en la suma (20 + opcional se lanza)', !(await s.ADMIN_A.rpc('cap_cambiar_estado', { p_tema: op.data, p_estado: 'lanzado' })).error)
+}
+
 const fallas = resumen()
 const lineas = ['# Prueba de Capacitaciones · paso 1 (base de datos y seguridad)', '', `Fecha: ${new Date().toISOString()} · Base: crc-dev · Datos FICTICIOS · **${resultados.length - fallas} de ${resultados.length} correctas**`, '']
 grupos.forEach((g, i) => {
