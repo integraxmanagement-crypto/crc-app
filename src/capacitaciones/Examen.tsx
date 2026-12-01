@@ -345,7 +345,7 @@ function ResultadoIntento({ intento, numero, onPdf }: { intento: Intento; numero
       <button className="btn-sec" type="button" disabled={armando} onClick={() => void pdf()}>
         <FileDown size={18} aria-hidden="true" /> {armando ? 'Armando el PDF…' : 'Descargar la evaluación en PDF'}
       </button>
-      <small className="ayuda">El PDF lleva tus datos, el resultado y qué preguntas fueron correctas o incorrectas, sin las respuestas correctas.</small>
+      <small className="ayuda">El PDF lleva tus datos, tus respuestas, el resultado y qué preguntas fueron correctas o incorrectas, sin indicar cuál era la respuesta correcta.</small>
     </section>
   )
 }

@@ -1,9 +1,9 @@
 // PDF de un examen dado (pedido del dueño, 30/11/2026). Lleva los datos de la persona (apellidos y nombres, documento),
-// el tema, la fecha, el resultado y, pregunta por pregunta, si fue correcta o incorrecta. NO incluye cuál era la
-// respuesta correcta (la app nunca la conoce) ni lo que respondió la persona.
+// el tema, la fecha, el resultado y, pregunta por pregunta, lo que respondió la persona y si fue correcta o incorrecta
+// (pedido del dueño, 01/12/2026). NO incluye cuál era la respuesta correcta (la app nunca la conoce).
 // Se dibuja directamente con jsPDF (texto real, se puede copiar y buscar); la librería se carga solo al pedir el PDF.
 import { db } from '../empresas/datos'
-import type { DetalleRespuesta, Intento } from './datos'
+import type { DetalleRespuesta, Intento, Opcion, PreguntaExamen, Respuesta } from './datos'
 
 export type DatosPdf = {
   intento: Intento
@@ -45,6 +45,22 @@ async function logoComoImagen(ruta: string | null): Promise<{ datos: string; anc
   } catch {
     return null
   }
+}
+
+/** Lo que respondió la persona, en texto. */
+function respuestaEnTexto(p: PreguntaExamen, r: Respuesta | undefined): string {
+  if (r === undefined || r === null || r === '') return 'Sin responder'
+  if (p.tipo === 'vf') return r === true ? 'Verdadero' : r === false ? 'Falso' : 'Sin responder'
+  if (p.tipo === 'multiple' && Array.isArray(p.opciones) && Array.isArray(r)) {
+    const textos = (p.opciones as Opcion[]).filter((o) => r.includes(o.id)).map((o) => o.texto)
+    return textos.length ? textos.join('; ') : 'Sin responder'
+  }
+  if (p.tipo === 'unir' && p.opciones && !Array.isArray(p.opciones) && typeof r === 'object' && !Array.isArray(r)) {
+    const der = new Map(p.opciones.derecha.map((d) => [d.id, d.texto]))
+    const pares = p.opciones.izquierda.map((iz) => `${iz.texto}: ${der.get((r as Record<string, string>)[iz.id]) ?? 'sin elegir'}`)
+    return pares.join('; ')
+  }
+  return typeof r === 'string' ? r : 'Sin responder'
 }
 
 function resultadoDe(d: DetalleRespuesta | undefined): { texto: string; color: Rgb } {
@@ -191,8 +207,12 @@ export async function descargarPdfExamen(d: DatosPdf) {
     const r = resultadoDe(det)
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
-    const lineas = pdf.splitTextToSize(limpio(p.enunciado), col.resultado - col.pregunta - 4) as string[]
-    const alto = Math.max(8, lineas.length * 4.2 + 3.6)
+    const anchoTexto = col.resultado - col.pregunta - 4
+    const lineas = pdf.splitTextToSize(limpio(p.enunciado), anchoTexto) as string[]
+    pdf.setFontSize(8.5)
+    const resp = pdf.splitTextToSize(limpio(`Respuesta: ${respuestaEnTexto(p, i.respuestas?.[p.id])}`), anchoTexto) as string[]
+    pdf.setFontSize(9)
+    const alto = Math.max(8, lineas.length * 4.2 + resp.length * 3.9 + 4.6)
     if (y + alto > H - 22) {
       pdf.addPage()
       y = 16
@@ -206,6 +226,11 @@ export async function descargarPdfExamen(d: DatosPdf) {
     texto(String(k + 1), col.n + 2, y + 5.2)
     color(COLOR.tinta)
     pdf.text(lineas, col.pregunta, y + 5.2)
+    pdf.setFont('helvetica', 'italic')
+    pdf.setFontSize(8.5)
+    color(COLOR.gris)
+    pdf.text(resp, col.pregunta, y + 5.2 + lineas.length * 4.2 + 0.6)
+    pdf.setFontSize(9)
     pdf.setFont('helvetica', 'bold')
     color(r.color)
     texto(r.texto, col.resultado, y + 5.2)
@@ -227,7 +252,7 @@ export async function descargarPdfExamen(d: DatosPdf) {
   pdf.setFontSize(8)
   color(COLOR.gris)
   const nota = pdf.splitTextToSize(
-    limpio('Este documento indica qué preguntas fueron correctas o incorrectas. No incluye las respuestas correctas. La nota se calcula en escala de 0 a 20.'),
+    limpio('Este documento muestra lo que respondió la persona y si cada pregunta fue correcta o incorrecta. No indica cuál era la respuesta correcta. La nota se calcula en escala de 0 a 20.'),
     util,
   ) as string[]
   pdf.text(nota, M, y)
