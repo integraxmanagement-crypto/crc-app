@@ -181,7 +181,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
     setError(null)
     try {
       await guardarTema(id, datos)
-      ir('/capacitaciones')
+      ir('/capacitaciones/temas')
     } catch (e) {
       setError((e as Error).message)
       setGuardando(false)
@@ -194,7 +194,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
   return (
     <form className="detalle cap-form" onSubmit={guardar} noValidate>
       <header className="detalle-cab">
-        <button className="btn-link" type="button" onClick={() => ir('/capacitaciones')}>
+        <button className="btn-link" type="button" onClick={() => ir('/capacitaciones/temas')}>
           ← Capacitaciones
         </button>
         <h1>{id ? 'Editar tema' : 'Nuevo tema'}</h1>
@@ -446,7 +446,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
             Seguir editando
           </button>
         )}
-        <button className="btn-link" type="button" onClick={() => ir('/capacitaciones')}>Cancelar</button>
+        <button className="btn-link" type="button" onClick={() => ir('/capacitaciones/temas')}>Cancelar</button>
       </div>
     </form>
   )

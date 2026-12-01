@@ -96,7 +96,7 @@ export function Examen({ temaId, perfil, online }: { temaId: string; perfil: Per
   }
 
   const volver = (
-    <button className="btn-link" type="button" onClick={() => ir('/capacitaciones')}>
+    <button className="btn-link" type="button" onClick={() => ir('/capacitaciones/mias')}>
       ← Capacitaciones
     </button>
   )

@@ -1,5 +1,5 @@
-import { GraduationCap, Pencil, Play, Plus, Power, Video } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { GraduationCap, ListChecks, Pencil, PieChart, Play, Plus, Power, UserCheck, Video } from 'lucide-react'
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { leerUnidades } from '../areas'
 import { Aviso, Seccion } from '../empresas/campos'
 import { ir } from '../ruta'
@@ -17,7 +17,8 @@ export const gestionaCapacitaciones = (p: Perfil) => ['admin_empresa', 'admin_se
 
 /**
  * Capacitaciones (pedido del dueño, 30/11/2026). Rutas:
- *   #/capacitaciones                    según el rol: indicadores, por calificar, temas y mis capacitaciones (ver Temas)
+ *   #/capacitaciones[/temario|/temas|/mias]   pestañas según el rol (01/12/2026): Temario (indicadores por grupo),
+ *                                             Temas (por calificar y lista de temas) y Mis capacitaciones
  *   #/capacitaciones/tema/nuevo         crear un tema
  *   #/capacitaciones/tema/<id>/editar   editar un tema
  *   #/capacitaciones/tema/<id>          dar el examen (es el enlace que se copia y se envía a cada trabajador)
@@ -26,10 +27,12 @@ export function Capacitaciones({ perfil, ruta, online }: { perfil: Perfil; ruta:
   if (ruta[1] === 'tema' && ruta[2] === 'nuevo' && gestionaCapacitaciones(perfil)) return <FormTema key="nuevo" id={null} perfil={perfil} online={online} />
   if (ruta[1] === 'tema' && ruta[2] && ruta[3] === 'editar' && gestionaCapacitaciones(perfil)) return <FormTema key={ruta[2]} id={ruta[2]} perfil={perfil} online={online} />
   if (ruta[1] === 'tema' && ruta[2] && !ruta[3]) return <Examen key={ruta[2]} temaId={ruta[2]} perfil={perfil} online={online} />
-  return <Temas perfil={perfil} online={online} />
+  return <Temas perfil={perfil} online={online} pestana={ruta[1]} />
 }
 
-function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
+type Pestana = 'temario' | 'temas' | 'mias'
+
+function Temas({ perfil, online, pestana }: { perfil: Perfil; online: boolean; pestana?: string }) {
   const [temas, setTemas] = useState<Tema[] | null>(null)
   const [unidades, setUnidades] = useState<Unidad[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -70,6 +73,24 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
     }
   }
 
+  // Pestañas como en «Inspección de bomba» (pedido del dueño, 01/12/2026). Cada rol ve las suyas.
+  const pestanas: { v: Pestana; texto: string; icono: ReactNode }[] = [
+    ...(veIndicadores ? [{ v: 'temario' as const, texto: 'Temario', icono: <PieChart size={16} aria-hidden="true" /> }] : []),
+    ...(gestiona ? [{ v: 'temas' as const, texto: 'Temas', icono: <ListChecks size={16} aria-hidden="true" /> }] : []),
+    { v: 'mias', texto: 'Mis capacitaciones', icono: <UserCheck size={16} aria-hidden="true" /> },
+  ]
+  const activa: Pestana = pestanas.find((p) => p.v === pestana)?.v ?? pestanas[0].v
+  const elegir = (v: Pestana) => ir(`/capacitaciones/${v}`)
+  // Flechas, inicio y fin mueven la pestaña (teclado), igual que en las bombas.
+  const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = pestanas.findIndex((p) => p.v === activa)
+    const j = e.key === 'ArrowRight' ? (i + 1) % pestanas.length : e.key === 'ArrowLeft' ? (i + pestanas.length - 1) % pestanas.length : e.key === 'Home' ? 0 : e.key === 'End' ? pestanas.length - 1 : -1
+    if (j < 0) return
+    e.preventDefault()
+    elegir(pestanas[j].v)
+    requestAnimationFrame(() => document.getElementById(`cap-pest-${pestanas[j].v}`)?.focus())
+  }
+
   return (
     <div className="detalle capacitaciones">
       <header className="detalle-cab">
@@ -90,9 +111,17 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
         <MisCapacitaciones conAvance />
       ) : (
         <>
-        {temas && <Indicadores perfil={perfil} temas={temas} unidades={unidades} />}
-        {gestiona && <PorCalificarLista yo={perfil.id} onCambio={cargar} />}
-        {gestiona && (
+        <div className="pestanas" role="tablist" aria-label="Secciones de Capacitaciones" onKeyDown={teclas}>
+          {pestanas.map((p) => (
+            <button key={p.v} id={`cap-pest-${p.v}`} type="button" role="tab" aria-selected={activa === p.v} aria-controls="cap-pest-panel" tabIndex={activa === p.v ? 0 : -1} onClick={() => elegir(p.v)}>
+              {p.icono} {p.texto}
+            </button>
+          ))}
+        </div>
+        <div className="pestana-panel" id="cap-pest-panel" role="tabpanel" aria-labelledby={`cap-pest-${activa}`}>
+        {activa === 'temario' && (temas ? <Indicadores perfil={perfil} temas={temas} unidades={unidades} /> : error ? <Aviso>{error}</Aviso> : <p className="nota">Cargando…</p>)}
+        {activa === 'temas' && gestiona && <PorCalificarLista yo={perfil.id} onCambio={cargar} />}
+        {activa === 'temas' && gestiona && (
         <Seccion
           titulo="Temas"
           accion={
@@ -172,7 +201,8 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
           )}
         </Seccion>
         )}
-        <MisCapacitaciones conAvance />
+        {activa === 'mias' && <MisCapacitaciones conAvance />}
+        </div>
         </>
       )}
     </div>
