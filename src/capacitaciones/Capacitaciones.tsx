@@ -9,6 +9,7 @@ import './capacitaciones.css'
 import { type Tema, cambiarEstado, leerGrupos, listarTemas, textoAlcance } from './datos'
 import { Examen } from './Examen'
 import { FormTema } from './FormTema'
+import { Indicadores } from './Indicadores'
 
 /** Rol en Capacitaciones, igual que en la base de datos (app.rol_capacitaciones). */
 export const gestionaCapacitaciones = (p: Perfil) => ['admin_empresa', 'admin_sede', 'gestor'].includes(p.rolCodigo ?? '')
@@ -77,6 +78,8 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
       {!online ? (
         <p className="nota">Capacitaciones necesita señal.</p>
       ) : (
+        <>
+        {temas && <Indicadores perfil={perfil} temas={temas} unidades={unidades} />}
         <Seccion
           titulo="Temas"
           accion={
@@ -151,6 +154,7 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
             </div>
           )}
         </Seccion>
+        </>
       )}
     </div>
   )

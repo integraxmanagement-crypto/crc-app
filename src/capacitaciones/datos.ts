@@ -151,3 +151,39 @@ export const ESTADO_TEMA: Record<EstadoTema, string> = {
 }
 /** Nota en escala de 20, con coma decimal (p. ej. 14,5). */
 export const nota = (n: number | null | undefined) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('es-PE', { maximumFractionDigits: 1 }))
+
+// ───────────────────────── Indicadores y detalle por trabajador (paso 5) ─────────────────────────
+/** Una fila por persona y tema lanzado que le toca (lo que no le toca es «NA»). La base de datos decide a quién veo. */
+export type FilaMatriz = {
+  vinculo_id: string
+  persona_id: string
+  apellidos_nombres: string
+  unidad_id: string | null
+  area: string | null
+  sedes: string[] | null // null: administrador general (todas las sedes)
+  tema_id: string
+  estado: EstadoTema
+  nota: number | null
+  intento_id: string | null
+  enviado_en: string | null
+}
+export const leerMatriz = () => rpc<FilaMatriz[]>('cap_matriz', {})
+
+/** Un intento completo (para el PDF de otra persona: lo ve quien gestiona y puede ver a esa persona). */
+export const leerIntento = (id: string) =>
+  leer<Intento & { tema_id: string; persona_id: string }>(
+    db()
+      .from('cap_intentos')
+      .select('id, tema_id, persona_id, enviado_en, estado, nota, nota_minima, puntaje_obtenido, puntaje_maximo, detalle, preguntas, respuestas')
+      .eq('id', id)
+      .single(),
+  )
+/** Cuántos intentos tiene una persona en un tema hasta este (para el «intento n.°» del PDF). */
+export async function numeroDeIntento(temaId: string, personaId: string, enviadoEn: string): Promise<number> {
+  const { count } = await conLimite(
+    db().from('cap_intentos').select('id', { count: 'exact', head: true }).eq('tema_id', temaId).eq('persona_id', personaId).lte('enviado_en', enviadoEn),
+  )
+  return count ?? 1
+}
+/** Enlace del examen de un tema, para copiarlo y enviarlo al trabajador. */
+export const enlaceExamen = (temaId: string) => `${window.location.origin}${window.location.pathname}#/capacitaciones/tema/${temaId}`

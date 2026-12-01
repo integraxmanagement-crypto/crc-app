@@ -360,3 +360,206 @@
     border-bottom: 1px dashed var(--rule);
   }
 }
+
+/* ───── Indicadores y detalle por trabajador (paso 5) ───── */
+.cap-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+.cap-filtros .field {
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+.cap-general {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.cap-general p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-2);
+}
+.cap-medidor {
+  --c: var(--ink-3);
+  display: inline-grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--surface-3) 0);
+}
+.cap-medidor > span {
+  display: grid;
+  place-items: center;
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.cap-medidor-grande {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+.cap-medidor-grande > span {
+  font-size: 1.25rem;
+}
+.cap-alto {
+  --c: var(--ok-fuerte);
+}
+.cap-medio {
+  --c: var(--aviso-solid);
+}
+.cap-bajo {
+  --c: var(--mal);
+}
+.cap-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+.cap-grupo {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cap-grupo small {
+  color: var(--ink-3);
+}
+.cap-grupo.activo {
+  border-color: var(--teal-ink);
+  box-shadow: 0 0 0 2px rgb(var(--teal-rgb) / 0.35);
+  background: var(--surface-2);
+}
+.cap-grupo-nombre {
+  font-weight: 700;
+  text-align: center;
+}
+.cap-subtitulo {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+.cap-barra-celda {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 9rem;
+}
+.cap-barra {
+  --c: var(--ink-3);
+  flex: 1;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.cap-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c);
+}
+.cap-trabajadores {
+  display: grid;
+  gap: 0.6rem;
+}
+.cap-matriz th,
+.cap-matriz td {
+  white-space: nowrap;
+}
+.cap-matriz td:first-child {
+  white-space: normal;
+  min-width: 12rem;
+}
+.cap-col-tema {
+  display: inline-block;
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+.cap-fila-persona {
+  cursor: pointer;
+}
+.cap-celda {
+  text-align: center;
+  font-weight: 700;
+}
+.cap-c-aprobado {
+  color: var(--ok-fuerte);
+}
+.cap-c-pendiente,
+.cap-c-desaprobado,
+.cap-c-vencido {
+  color: var(--mal);
+}
+.cap-c-en_revision {
+  color: var(--aviso-solid);
+}
+.cap-c-na {
+  color: var(--ink-3);
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+.cap-falta {
+  color: var(--mal);
+  font-weight: 700;
+}
+.cap-ficha {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap-ficha li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.cap-ficha-texto {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 0;
+}
+.cap-ficha-texto small {
+  color: var(--ink-2);
+}
+.cap-ficha-estado {
+  margin-top: 0.15rem;
+}
+.cap-enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.cap-enlace input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
