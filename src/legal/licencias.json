@@ -14,6 +14,20 @@
     "sitio": "https://fontsource.org/fonts/archivo"
   },
   {
+    "nombre": "@napi-rs/canvas",
+    "version": "0.1.100",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/Brooooooklyn/canvas"
+  },
+  {
+    "nombre": "@napi-rs/canvas-win32-x64-msvc",
+    "version": "0.1.100",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/Brooooooklyn/canvas"
+  },
+  {
     "nombre": "@supabase/auth-js",
     "version": "2.118.0",
     "licencia": "MIT",
@@ -77,6 +91,20 @@
     "sitio": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/raf"
   },
   {
+    "nombre": "ansi-regex",
+    "version": "5.0.1",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "chalk/ansi-regex"
+  },
+  {
+    "nombre": "ansi-styles",
+    "version": "4.3.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "chalk/ansi-styles"
+  },
+  {
     "nombre": "base64-arraybuffer",
     "version": "1.0.2",
     "licencia": "MIT",
@@ -84,11 +112,39 @@
     "sitio": "https://github.com/niklasvh/base64-arraybuffer"
   },
   {
+    "nombre": "camelcase",
+    "version": "5.3.1",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/camelcase"
+  },
+  {
     "nombre": "canvg",
     "version": "3.0.11",
     "licencia": "MIT",
     "autor": null,
     "sitio": "https://github.com/canvg/canvg"
+  },
+  {
+    "nombre": "cliui",
+    "version": "6.0.0",
+    "licencia": "ISC",
+    "autor": "Ben Coe <ben@npmjs.com>",
+    "sitio": "http://github.com/yargs/cliui"
+  },
+  {
+    "nombre": "color-convert",
+    "version": "2.0.1",
+    "licencia": "MIT",
+    "autor": "Heather Arthur <fayearthur@gmail.com>",
+    "sitio": "Qix-/color-convert"
+  },
+  {
+    "nombre": "color-name",
+    "version": "1.1.4",
+    "licencia": "MIT",
+    "autor": "DY <dfcreative@gmail.com>",
+    "sitio": "https://github.com/colorjs/color-name"
   },
   {
     "nombre": "core-js",
@@ -105,11 +161,32 @@
     "sitio": "https://github.com/niklasvh/css-line-break#readme"
   },
   {
+    "nombre": "decamelize",
+    "version": "1.2.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/decamelize"
+  },
+  {
+    "nombre": "dijkstrajs",
+    "version": "1.0.3",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/tcort/dijkstrajs"
+  },
+  {
     "nombre": "dompurify",
     "version": "3.4.17",
     "licencia": "(MPL-2.0 OR Apache-2.0)",
     "autor": "Dr.-Ing. Mario Heiderich, Cure53 <mario@cure53.de> (https://cure53.de/)",
     "sitio": "https://github.com/cure53/DOMPurify"
+  },
+  {
+    "nombre": "emoji-regex",
+    "version": "8.0.0",
+    "licencia": "MIT",
+    "autor": "Mathias Bynens",
+    "sitio": "https://mths.be/emoji-regex"
   },
   {
     "nombre": "fast-png",
@@ -124,6 +201,20 @@
     "licencia": "MIT",
     "autor": "Arjun Barrett <arjunbarrett@gmail.com>",
     "sitio": "https://101arrowz.github.io/fflate"
+  },
+  {
+    "nombre": "find-up",
+    "version": "4.1.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/find-up"
+  },
+  {
+    "nombre": "get-caller-file",
+    "version": "2.0.5",
+    "licencia": "ISC",
+    "autor": "Stefan Penner",
+    "sitio": "https://github.com/stefanpenner/get-caller-file#readme"
   },
   {
     "nombre": "html2canvas",
@@ -154,6 +245,13 @@
     "sitio": "https://github.com/image-js/iobuffer#readme"
   },
   {
+    "nombre": "is-fullwidth-code-point",
+    "version": "3.0.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/is-fullwidth-code-point"
+  },
+  {
     "nombre": "jspdf",
     "version": "4.2.1",
     "licencia": "MIT",
@@ -168,11 +266,39 @@
     "sitio": "https://leafletjs.com/"
   },
   {
+    "nombre": "locate-path",
+    "version": "5.0.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/locate-path"
+  },
+  {
     "nombre": "lucide-react",
     "version": "1.61.0",
     "licencia": "ISC",
     "autor": "Eric Fennis",
     "sitio": "https://lucide.dev"
+  },
+  {
+    "nombre": "p-limit",
+    "version": "2.3.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/p-limit"
+  },
+  {
+    "nombre": "p-locate",
+    "version": "4.1.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/p-locate"
+  },
+  {
+    "nombre": "p-try",
+    "version": "2.2.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/p-try"
   },
   {
     "nombre": "pako",
@@ -182,11 +308,39 @@
     "sitio": "nodeca/pako"
   },
   {
+    "nombre": "path-exists",
+    "version": "4.0.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/path-exists"
+  },
+  {
+    "nombre": "pdfjs-dist",
+    "version": "4.10.38",
+    "licencia": "Apache-2.0",
+    "autor": null,
+    "sitio": "https://mozilla.github.io/pdf.js/"
+  },
+  {
     "nombre": "performance-now",
     "version": "2.1.0",
     "licencia": "MIT",
     "autor": "Braveg1rl <braveg1rl@outlook.com>",
     "sitio": "https://github.com/braveg1rl/performance-now"
+  },
+  {
+    "nombre": "pngjs",
+    "version": "5.0.0",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://github.com/lukeapage/pngjs"
+  },
+  {
+    "nombre": "qrcode",
+    "version": "1.5.4",
+    "licencia": "MIT",
+    "autor": "Ryan Day <soldair@gmail.com>",
+    "sitio": "http://github.com/soldair/node-qrcode"
   },
   {
     "nombre": "raf",
@@ -217,6 +371,20 @@
     "sitio": "https://github.com/facebook/regenerator/tree/main/packages/runtime"
   },
   {
+    "nombre": "require-directory",
+    "version": "2.1.1",
+    "licencia": "MIT",
+    "autor": "Troy Goode <troygoode@gmail.com> (http://github.com/troygoode/)",
+    "sitio": "https://github.com/troygoode/node-require-directory/"
+  },
+  {
+    "nombre": "require-main-filename",
+    "version": "2.0.0",
+    "licencia": "ISC",
+    "autor": "Ben Coe <ben@npmjs.com>",
+    "sitio": "https://github.com/yargs/require-main-filename#readme"
+  },
+  {
     "nombre": "rgbcolor",
     "version": "1.0.1",
     "licencia": "MIT OR SEE LICENSE IN FEEL-FREE.md",
@@ -231,11 +399,32 @@
     "sitio": "https://react.dev/"
   },
   {
+    "nombre": "set-blocking",
+    "version": "2.0.0",
+    "licencia": "ISC",
+    "autor": "Ben Coe <ben@npmjs.com>",
+    "sitio": "https://github.com/yargs/set-blocking#readme"
+  },
+  {
     "nombre": "stackblur-canvas",
     "version": "2.7.0",
     "licencia": "MIT",
     "autor": "Mario Klingemann",
     "sitio": "http://www.quasimondo.com/StackBlurForCanvas/StackBlurDemo.html"
+  },
+  {
+    "nombre": "string-width",
+    "version": "4.2.3",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "sindresorhus/string-width"
+  },
+  {
+    "nombre": "strip-ansi",
+    "version": "6.0.1",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "chalk/strip-ansi"
   },
   {
     "nombre": "svg-pathdata",
@@ -264,5 +453,40 @@
     "licencia": "MIT",
     "autor": "Niklas von Hertzen",
     "sitio": "https://github.com/niklasvh/utrie"
+  },
+  {
+    "nombre": "which-module",
+    "version": "2.0.1",
+    "licencia": "ISC",
+    "autor": "nexdrew",
+    "sitio": "https://github.com/nexdrew/which-module#readme"
+  },
+  {
+    "nombre": "wrap-ansi",
+    "version": "6.2.0",
+    "licencia": "MIT",
+    "autor": "Sindre Sorhus",
+    "sitio": "chalk/wrap-ansi"
+  },
+  {
+    "nombre": "y18n",
+    "version": "4.0.3",
+    "licencia": "ISC",
+    "autor": "Ben Coe <ben@npmjs.com>",
+    "sitio": "https://github.com/yargs/y18n"
+  },
+  {
+    "nombre": "yargs",
+    "version": "15.4.1",
+    "licencia": "MIT",
+    "autor": null,
+    "sitio": "https://yargs.js.org/"
+  },
+  {
+    "nombre": "yargs-parser",
+    "version": "18.1.3",
+    "licencia": "ISC",
+    "autor": "Ben Coe <ben@npmjs.com>",
+    "sitio": "https://github.com/yargs/yargs-parser"
   }
 ]
