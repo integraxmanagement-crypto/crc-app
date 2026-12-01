@@ -151,11 +151,11 @@ comprobar('El usuario no ve el intento del administrador', ((await s.USUARIO_A2.
 comprobar('Otra empresa no ve ningún intento', ((await s.ADMIN_B.from('cap_intentos').select('id').eq('tema_id', T1)).data ?? []).length === 0)
 comprobar('El intento guarda las preguntas sin las respuestas correctas (para el PDF)', !JSON.stringify((await s.USUARIO_A2.from('cap_intentos').select('preguntas').eq('id', I2).single()).data).includes('clave'))
 comprobar('El usuario no ve la matriz de indicadores', NO_AUTORIZADO(await s.USUARIO_A2.rpc('cap_matriz')))
-const mzG = (await s.GESTOR_A.rpc('cap_matriz')).data ?? []
+const mzG = (await s.GESTOR_A.rpc('cap_matriz').eq('tema_id', T1)).data ?? []
 comprobar('El gestor ve al usuario de su sede como aprobado en la matriz', mzG.some((x) => x.persona_id === ID.USUARIO_A2 && x.tema_id === T1 && x.estado === 'aprobado'))
-const mzA = (await s.ADMIN_A.rpc('cap_matriz')).data ?? []
+const mzA = (await s.ADMIN_A.rpc('cap_matriz').eq('tema_id', T1)).data ?? []
 comprobar('El administrador general ve a todos, incluido su propio intento en revisión', mzA.some((x) => x.persona_id === ID.ADMIN_A && x.tema_id === T1 && x.estado === 'en_revision'))
-comprobar('La matriz de otra empresa no trae nada de esta', ((await s.ADMIN_B.rpc('cap_matriz')).data ?? []).every((x) => x.tema_id !== T1))
+comprobar('La matriz de otra empresa no trae nada de esta', ((await s.ADMIN_B.rpc('cap_matriz').eq('tema_id', T1)).data ?? []).length === 0)
 
 seccion('8. Alcance por roles adicionales y por áreas')
 const t2 = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: null, p_datos: tema({ titulo: `Brigada CAP ${SUF}`, con_video: false, video_url: null, alcance: { tipo: 'roles', roles: ['brigadista'] } }) })
@@ -199,9 +199,9 @@ comprobar('…ni uno de toda la empresa', NO_AUTORIZADO(await s.ADMSEDE_C1.rpc('
 await s.ADMSEDE_C1.rpc('cap_cambiar_estado', { p_tema: c1.data, p_estado: 'lanzado' })
 comprobar('El usuario de la sede 1 lo tiene pendiente', ((await s.USUARIO_C1.rpc('cap_mis_capacitaciones')).data ?? []).some((x) => x.tema_id === c1.data))
 comprobar('El gestor de la sede 2 no ve el tema de la sede 1', ((await s.GESTOR_C2.from('cap_temas').select('id').eq('id', c1.data)).data ?? []).length === 0)
-comprobar('…ni lo tiene en su matriz', ((await s.GESTOR_C2.rpc('cap_matriz')).data ?? []).every((x) => x.tema_id !== c1.data))
+comprobar('…ni lo tiene en su matriz', ((await s.GESTOR_C2.rpc('cap_matriz').eq('tema_id', c1.data)).data ?? []).length === 0)
 comprobar('…ni puede editarlo ni lanzarlo', NO_AUTORIZADO(await s.GESTOR_C2.rpc('cap_cambiar_estado', { p_tema: c1.data, p_estado: 'inactivo' })))
-const mzU = await s.USUGES_C1.rpc('cap_matriz')
+const mzU = await s.USUGES_C1.rpc('cap_matriz').eq('tema_id', c1.data)
 comprobar('El usuario gestor de la sede 1 ve los indicadores de su sede', !mzU.error && (mzU.data ?? []).some((x) => x.tema_id === c1.data), mzU.error?.message)
 comprobar('…pero no crea temas', NO_AUTORIZADO(await s.USUGES_C1.rpc('cap_guardar_tema', { p_id: null, p_datos: tema({ grupo_id: grupoC, sede_id: S1, con_video: false, video_url: null }) })))
 comprobar('…ni ve las respuestas correctas', ((await s.USUGES_C1.from('cap_preguntas').select('id').eq('tema_id', c1.data)).data ?? []).length === 0)
@@ -212,7 +212,7 @@ const conIntentos = pregAdm.length ? (await s.ADMIN_A.from('cap_preguntas').sele
 const mismo = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ titulo: `Uso de extintores (editado) CAP ${SUF}`, preguntas: conIntentos }) })
 comprobar('Con intentos, se puede cambiar el título si las preguntas son las mismas', !mismo.error, mismo.error?.message)
 const cambia = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ preguntas: preguntas().slice(0, 2) }) })
-comprobar('Con intentos, las preguntas ya no se pueden cambiar', /no se pueden cambiar/.test(cambia.error?.message ?? ''), cambia.error?.message)
+comprobar('Con intentos, no se pueden quitar preguntas (sí corregirlas)', /no agregar, quitar/.test(cambia.error?.message ?? ''), cambia.error?.message)
 await s.ADMIN_A.rpc('cap_cambiar_estado', { p_tema: T1, p_estado: 'inactivo' })
 comprobar('Inactivo: ya no aparece en las capacitaciones del usuario', ((await s.USUARIO_A2.rpc('cap_mis_capacitaciones')).data ?? []).every((x) => x.tema_id !== T1))
 comprobar('…ni se puede abrir su examen', NO_AUTORIZADO(await s.USUARIO_A2.rpc('cap_examen', { p_tema: T1 })))
@@ -252,6 +252,36 @@ seccion('12. El examen del administrador general lo califican gestores y adminis
   comprobar('El gestor lo califica', !cg.error && Boolean(cg.data?.estado), cg.error?.message)
   comprobar('Ya calificado, el gestor deja de ver ese examen del administrador general', ((await s.GESTOR_A.from('cap_intentos').select('id').eq('id', idAdmin)).data ?? []).length === 0)
   comprobar('El administrador general ve su nota', ((await s.ADMIN_A.from('cap_intentos').select('estado').eq('id', idAdmin).single()).data?.estado ?? 'en_revision') !== 'en_revision')
+}
+
+seccion('13. Corregir una evaluación que ya tiene intentos: se recalifica a todos')
+{
+  const actuales = async () => (await s.ADMIN_A.from('cap_preguntas').select('tipo, enunciado, opciones, clave, puntaje, opcional').eq('tema_id', T1).order('orden')).data
+  const base = await actuales()
+  const sinUna = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ preguntas: base.slice(0, 4) }) })
+  comprobar('Con intentos no se puede quitar una pregunta', /no agregar, quitar/.test(sinUna.error?.message ?? ''), sinUna.error?.message)
+  const otraOpcion = base.map((q, k) => (k === 1 ? { ...q, opciones: [...q.opciones, { id: 'z', texto: 'Casco (nueva)' }] } : q))
+  comprobar('…ni agregar una opción', /no agregar, quitar/.test((await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ preguntas: otraOpcion }) })).error?.message ?? ''))
+  const intentosA2 = async () => (await s.USUARIO_A2.from('cap_intentos').select('id, nota, estado, recalificado_en, preguntas').eq('tema_id', T1).order('enviado_en')).data
+  const [antes1, antes2] = await intentosA2()
+  // Corrección: la respuesta correcta del verdadero/falso era «falso» y el enunciado tenía un error de tipeo.
+  const corregidas = base.map((q, k) => (k === 0 ? { ...q, clave: false, enunciado: 'El extintor de agua sirve para fuego eléctrico (ficticio, corregido)' } : q))
+  const g = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ titulo: `Uso de extintores (editado) CAP ${SUF}`, preguntas: corregidas }) })
+  comprobar('Con intentos se puede corregir el texto y la respuesta correcta', !g.error, g.error?.message)
+  const [d1, d2] = await intentosA2()
+  comprobar('El intento que respondió «falso» sube: de 3 a 7 (4 + 0 + 3 + 0 de 20)', Number(antes1.nota) === 3 && Number(d1.nota) === 7 && d1.recalificado_en, `${antes1.nota} → ${d1.nota}`)
+  comprobar('El que respondió «verdadero» baja: de 19 a 15 y sigue aprobado (mínima 14)', Number(antes2.nota) === 19 && Number(d2.nota) === 15 && d2.estado === 'aprobado', `${antes2.nota} → ${d2.nota} ${d2.estado}`)
+  comprobar('El intento guarda el enunciado corregido (para su PDF)', d2.preguntas[0].enunciado.includes('corregido'))
+  // Corrección de puntajes: la respuesta libre ya calificada (3 de 4) conserva su proporción (4,5 de 6).
+  const puntajes = (await actuales()).map((q, k) => (k === 0 ? { ...q, puntaje: 2 } : k === 3 ? { ...q, puntaje: 6 } : q))
+  const g2 = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ titulo: `Uso de extintores (editado) CAP ${SUF}`, preguntas: puntajes }) })
+  comprobar('Con intentos se pueden corregir los puntajes', !g2.error, g2.error?.message)
+  const [, e2] = await intentosA2()
+  comprobar('La respuesta libre calificada 3 de 4 pasa a 4,5 de 6 y la nota a 16,5', Number(e2.nota) === 16.5, `${e2.nota}`)
+  const g3 = await s.ADMIN_A.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ titulo: `Uso de extintores (editado) CAP ${SUF}`, nota_minima: 17, preguntas: puntajes }) })
+  const [, f2] = await intentosA2()
+  comprobar('Si se sube la nota mínima a 17, ese intento pasa a desaprobado', !g3.error && f2.estado === 'desaprobado', `${g3.error?.message ?? ''} ${f2.estado}`)
+  comprobar('Un usuario no puede corregir el tema', NO_AUTORIZADO(await s.USUARIO_A2.rpc('cap_guardar_tema', { p_id: T1, p_datos: tema({ preguntas: puntajes }) })))
 }
 
 const fallas = resumen()

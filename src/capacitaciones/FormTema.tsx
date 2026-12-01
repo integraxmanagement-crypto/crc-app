@@ -132,6 +132,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
   // La nota es de 0 a 20: la evaluación tiene que sumar 20 puntos (pedido del dueño, 01/12/2026). Si no, solo se guarda como borrador.
   const sumaCompleta = total === 20
   const [confirmarBorrador, setConfirmarBorrador] = useState(false)
+  const [confirmarRecalificar, setConfirmarRecalificar] = useState(false)
   const puntos = (n: number) => n.toLocaleString('es-PE', { maximumFractionDigits: 2 })
 
   const cambiar = (llave: number, cambio: Partial<Edicion>) => setPreguntas((ps) => ps.map((p) => (p.llave === llave ? { ...p, ...cambio } : p)))
@@ -161,8 +162,13 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
   async function guardar(ev: FormEvent) {
     ev.preventDefault()
     if (!general && !sede) return setError('Elige la sede del tema.')
-    if (!sumaCompleta && !confirmarBorrador && !bloqueado) {
+    if (!sumaCompleta && !confirmarBorrador) {
       setConfirmarBorrador(true)
+      return
+    }
+    // Con intentos: al guardar se vuelve a calificar a todos con lo corregido (pedido del dueño, 01/12/2026). Se avisa antes.
+    if (bloqueado && !confirmarRecalificar) {
+      setConfirmarRecalificar(true)
       return
     }
     const datos: DatosTema = {
@@ -313,13 +319,13 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
         </p>
         {bloqueado && (
           <p className="cap-aviso" role="note">
-            Ya hay personas que dieron este examen: las preguntas no se pueden cambiar, para que todos sean evaluados igual. Puedes cambiar los demás datos. Si necesitas otro examen, crea un tema nuevo.
+            Ya hay personas que dieron este examen. Puedes <b>corregir</b> los textos de las preguntas y opciones, cuál es la respuesta correcta, los puntajes y la nota mínima: al guardar se vuelven a calificar todos los intentos con lo corregido. No se pueden agregar, quitar ni reordenar preguntas u opciones, ni cambiar si una pregunta es opcional. Si necesitas otro examen, crea un tema nuevo.
           </p>
         )}
         <ol className="cap-preguntas">
           {preguntas.map((p, i) => (
             <li key={p.llave} className="cap-pregunta">
-              <fieldset disabled={bloqueado}>
+              <fieldset>
                 <legend>Pregunta {i + 1} · {TIPO_PREGUNTA[p.tipo]}</legend>
                 <label className="field">
                   <span>Enunciado</span>
@@ -342,13 +348,13 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
                         <input type="text" aria-label={`Texto de la opción ${k + 1}`} value={o.texto} maxLength={300} placeholder={`Opción ${k + 1}`}
                           onChange={(e) => cambiar(p.llave, { opciones: p.opciones.map((x) => (x.id === o.id ? { ...x, texto: e.target.value } : x)) })} />
                         {p.opciones.length > 2 && (
-                          <button type="button" className="btn-icono" aria-label={`Quitar la opción ${k + 1}`} onClick={() => cambiar(p.llave, { opciones: p.opciones.filter((x) => x.id !== o.id) })}>
+                          <button type="button" className="btn-icono" disabled={bloqueado} aria-label={`Quitar la opción ${k + 1}`} onClick={() => cambiar(p.llave, { opciones: p.opciones.filter((x) => x.id !== o.id) })}>
                             <Trash2 size={16} aria-hidden="true" />
                           </button>
                         )}
                       </div>
                     ))}
-                    {p.opciones.length < 10 && (
+                    {p.opciones.length < 10 && !bloqueado && (
                       <button type="button" className="btn-link" onClick={() => cambiar(p.llave, { opciones: [...p.opciones, { id: LETRAS.split('').find((l) => !p.opciones.some((o) => o.id === l)) ?? String(Date.now()), texto: '', correcta: false }] })}>
                         <Plus size={14} aria-hidden="true" /> Agregar opción
                       </button>
@@ -366,13 +372,13 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
                         <input type="text" aria-label={`Par ${k + 1}, derecha`} value={par.der} maxLength={300} placeholder="Derecha"
                           onChange={(e) => cambiar(p.llave, { pares: p.pares.map((x, j) => (j === k ? { ...x, der: e.target.value } : x)) })} />
                         {p.pares.length > 2 && (
-                          <button type="button" className="btn-icono" aria-label={`Quitar el par ${k + 1}`} onClick={() => cambiar(p.llave, { pares: p.pares.filter((_, j) => j !== k) })}>
+                          <button type="button" className="btn-icono" disabled={bloqueado} aria-label={`Quitar el par ${k + 1}`} onClick={() => cambiar(p.llave, { pares: p.pares.filter((_, j) => j !== k) })}>
                             <Trash2 size={16} aria-hidden="true" />
                           </button>
                         )}
                       </div>
                     ))}
-                    {p.pares.length < 10 && (
+                    {p.pares.length < 10 && !bloqueado && (
                       <button type="button" className="btn-link" onClick={() => cambiar(p.llave, { pares: [...p.pares, { izq: '', der: '' }] })}>
                         <Plus size={14} aria-hidden="true" /> Agregar par
                       </button>
@@ -392,13 +398,13 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
                     </small>
                   )}
                   <label className="check-linea">
-                    <input type="checkbox" checked={p.opcional} onChange={(e) => cambiar(p.llave, { opcional: e.target.checked })} /> Opcional: no se evalúa (sirve para mejora)
+                    <input type="checkbox" checked={p.opcional} disabled={bloqueado} onChange={(e) => cambiar(p.llave, { opcional: e.target.checked })} /> Opcional: no se evalúa (sirve para mejora)
                   </label>
                 </div>
                 <div className="cap-fila cap-mover">
-                  <button type="button" className="btn-icono" aria-label="Subir pregunta" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
-                  <button type="button" className="btn-icono" aria-label="Bajar pregunta" disabled={i === preguntas.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
-                  <button type="button" className="btn-link peligro" onClick={() => setPreguntas((ps) => ps.filter((x) => x.llave !== p.llave))}>
+                  <button type="button" className="btn-icono" aria-label="Subir pregunta" disabled={bloqueado || i === 0} onClick={() => mover(i, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
+                  <button type="button" className="btn-icono" aria-label="Bajar pregunta" disabled={bloqueado || i === preguntas.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
+                  <button type="button" className="btn-link peligro" disabled={bloqueado} onClick={() => setPreguntas((ps) => ps.filter((x) => x.llave !== p.llave))}>
                     <Trash2 size={14} aria-hidden="true" /> Quitar pregunta
                   </button>
                 </div>
@@ -419,6 +425,12 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
       </Seccion>
 
       <Aviso>{error}</Aviso>
+      {confirmarRecalificar && (
+        <p className="cap-aviso" role="alert">
+          Al guardar se volverán a calificar <b>todos los intentos</b> ya enviados con estas preguntas, respuestas correctas, puntajes y nota mínima.
+          Algunas personas pueden pasar de aprobado a desaprobado o al revés. Las respuestas libres ya calificadas conservan su proporción.
+        </p>
+      )}
       {confirmarBorrador && !sumaCompleta && (
         <p className="cap-aviso" role="alert">
           La evaluación suma {puntos(total)} puntos y la nota es sobre 20: {total < 20 ? `faltan ${puntos(20 - total)}` : `sobran ${puntos(total - 20)}`}. Puedes guardarlo como <b>borrador</b>{' '}
@@ -427,7 +439,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
       )}
       <div className="acciones">
         <button className="btn" type="submit" disabled={guardando}>
-          <Save size={18} aria-hidden="true" /> {guardando ? 'Guardando…' : confirmarBorrador && !sumaCompleta ? 'Guardar como borrador' : 'Guardar tema'}
+          <Save size={18} aria-hidden="true" /> {guardando ? 'Guardando…' : confirmarBorrador && !sumaCompleta ? 'Guardar como borrador' : confirmarRecalificar ? 'Sí, guardar y recalificar' : 'Guardar tema'}
         </button>
         {confirmarBorrador && !sumaCompleta && (
           <button className="btn-sec" type="button" onClick={() => setConfirmarBorrador(false)}>

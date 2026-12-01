@@ -169,7 +169,19 @@ export type FilaMatriz = {
   intento_id: string | null
   enviado_en: string | null
 }
-export const leerMatriz = () => rpc<FilaMatriz[]>('cap_matriz', {})
+/**
+ * La matriz se lee por páginas de 1000 filas: el servidor entrega como máximo 1000 por pedido, y con muchas personas y temas
+ * (100 personas × 12 temas = 1200 filas) se cortaría sin avisar (encontrado en la prueba, 01/12/2026).
+ */
+export async function leerMatriz(): Promise<FilaMatriz[]> {
+  const PAGINA = 1000
+  const todas: FilaMatriz[] = []
+  for (let desde = 0; ; desde += PAGINA) {
+    const pagina = await leer<FilaMatriz[]>(db().rpc('cap_matriz').order('vinculo_id').order('tema_id').range(desde, desde + PAGINA - 1))
+    todas.push(...pagina)
+    if (pagina.length < PAGINA) return todas
+  }
+}
 
 /** Un intento completo (para el PDF de otra persona: lo ve quien gestiona y puede ver a esa persona). */
 export const leerIntento = (id: string) =>

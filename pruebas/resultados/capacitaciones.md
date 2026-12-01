@@ -1,6 +1,6 @@
 # Prueba de Capacitaciones · paso 1 (base de datos y seguridad)
 
-Fecha: 2026-12-01T13:29:10.934Z · Base: crc-dev · Datos FICTICIOS · **98 de 98 correctas**
+Fecha: 2026-12-01T13:41:23.660Z · Base: crc-dev · Datos FICTICIOS · **108 de 108 correctas**
 
 ## 1. Grupos y quién crea temas
 
@@ -110,7 +110,7 @@ Fecha: 2026-12-01T13:29:10.934Z · Base: crc-dev · Datos FICTICIOS · **98 de 9
 ## 10. Editar, inactivar y nadie escribe directo
 
 - ✅ Con intentos, se puede cambiar el título si las preguntas son las mismas
-- ✅ Con intentos, las preguntas ya no se pueden cambiar
+- ✅ Con intentos, no se pueden quitar preguntas (sí corregirlas)
 - ✅ Inactivo: ya no aparece en las capacitaciones del usuario
 - ✅ …ni se puede abrir su examen
 - ✅ …pero sus intentos siguen guardados
@@ -135,3 +135,16 @@ Fecha: 2026-12-01T13:29:10.934Z · Base: crc-dev · Datos FICTICIOS · **98 de 9
 - ✅ El gestor lo califica
 - ✅ Ya calificado, el gestor deja de ver ese examen del administrador general
 - ✅ El administrador general ve su nota
+
+## 13. Corregir una evaluación que ya tiene intentos: se recalifica a todos
+
+- ✅ Con intentos no se puede quitar una pregunta
+- ✅ …ni agregar una opción
+- ✅ Con intentos se puede corregir el texto y la respuesta correcta
+- ✅ El intento que respondió «falso» sube: de 3 a 7 (4 + 0 + 3 + 0 de 20)
+- ✅ El que respondió «verdadero» baja: de 19 a 15 y sigue aprobado (mínima 14)
+- ✅ El intento guarda el enunciado corregido (para su PDF)
+- ✅ Con intentos se pueden corregir los puntajes
+- ✅ La respuesta libre calificada 3 de 4 pasa a 4,5 de 6 y la nota a 16,5
+- ✅ Si se sube la nota mínima a 17, ese intento pasa a desaprobado
+- ✅ Un usuario no puede corregir el tema
