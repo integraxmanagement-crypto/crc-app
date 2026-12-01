@@ -1,0 +1,98 @@
+// Capacitaciones (pedido del dueño, 30/11/2026): datos de la app. La base de datos decide quién ve y hace qué
+// (migración 20261130230117_capacitaciones): aquí solo se llaman sus acciones y se leen sus tablas.
+import { conLimite, db, mensaje, rpc } from '../empresas/datos'
+
+export type TipoPregunta = 'libre' | 'multiple' | 'vf' | 'unir'
+export type Opcion = { id: string; texto: string }
+export type Pregunta = {
+  tipo: TipoPregunta
+  enunciado: string
+  puntaje: number
+  opcional: boolean
+  opciones: Opcion[] | { izquierda: Opcion[]; derecha: Opcion[] } | null
+  clave: boolean | string[] | Record<string, string> | null
+}
+export type RolAdicional = 'miembro_comite' | 'brigadista' | 'monitor_seguridad'
+export type Alcance = { tipo: 'todos' } | { tipo: 'roles'; roles: RolAdicional[] } | { tipo: 'areas'; areas: string[] }
+export type DatosTema = {
+  titulo: string
+  descripcion: string
+  grupo_id: string
+  sede_id: string | null
+  con_video: boolean
+  video_url: string
+  obligatorio: boolean
+  nota_minima: number
+  vigencia_meses: number | null
+  alcance: Alcance
+  preguntas: Pregunta[]
+}
+export type Grupo = { id: string; nombre: string; orden: number; vigente: boolean }
+export type Tema = {
+  id: string
+  sede_id: string | null
+  grupo_id: string
+  titulo: string
+  descripcion: string | null
+  con_video: boolean
+  video_url: string | null
+  obligatorio: boolean
+  nota_minima: number
+  vigencia_meses: number | null
+  alcance_tipo: 'todos' | 'roles' | 'areas'
+  alcance_roles: RolAdicional[]
+  alcance_areas: string[]
+  estado: 'lanzado' | 'inactivo'
+  lanzado_en: string | null
+  actualizado_en: string
+  sedes: { nombre: string } | null
+  cap_grupos: { nombre: string } | null
+  cap_preguntas: { count: number }[]
+}
+
+export const ROL_ADICIONAL: Record<RolAdicional, string> = { miembro_comite: 'Comité de SST', brigadista: 'Brigadistas', monitor_seguridad: 'Monitores de seguridad' }
+export const TIPO_PREGUNTA: Record<TipoPregunta, string> = { multiple: 'Opción múltiple', vf: 'Verdadero o falso', unir: 'Unir', libre: 'Respuesta libre' }
+
+async function leer<T>(consulta: PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>): Promise<T> {
+  const { data, error } = await conLimite(consulta)
+  if (error) throw new Error(mensaje(error))
+  return data as T
+}
+
+/** Grupos de la empresa. La primera vez que alguien que gestiona entra, se crean los de partida. */
+export async function leerGrupos(): Promise<Grupo[]> {
+  await rpc<void>('cap_preparar', {})
+  return leer<Grupo[]>(db().from('cap_grupos').select('id, nombre, orden, vigente').order('orden').order('nombre'))
+}
+export const guardarGrupo = (id: string | null, nombre: string, vigente = true) => rpc<string>('cap_guardar_grupo', { p_id: id, p_nombre: nombre, p_vigente: vigente })
+
+/** Temas que veo (los de toda la empresa y los de mis sedes), con su grupo, su sede y cuántas preguntas tienen. */
+export const listarTemas = () =>
+  leer<Tema[]>(
+    db()
+      .from('cap_temas')
+      .select('*, sedes(nombre), cap_grupos(nombre), cap_preguntas(count)')
+      .order('estado')
+      .order('titulo'),
+  )
+
+/** Un tema con sus preguntas (y respuestas correctas): solo para quien puede editarlo. */
+export async function leerTema(id: string): Promise<{ tema: Tema; preguntas: Pregunta[]; conIntentos: boolean }> {
+  const [tema, preguntas, intentos] = await Promise.all([
+    leer<Tema | null>(db().from('cap_temas').select('*, sedes(nombre), cap_grupos(nombre), cap_preguntas(count)').eq('id', id).maybeSingle()),
+    leer<(Pregunta & { orden: number })[]>(db().from('cap_preguntas').select('tipo, enunciado, puntaje, opcional, opciones, clave, orden').eq('tema_id', id).order('orden')),
+    conLimite(db().from('cap_intentos').select('id', { count: 'exact', head: true }).eq('tema_id', id)),
+  ])
+  if (!tema) throw new Error('No encontramos ese tema o no tienes acceso.')
+  return { tema, preguntas: preguntas.map((p) => ({ ...p, puntaje: Number(p.puntaje) })), conIntentos: (intentos.count ?? 0) > 0 }
+}
+
+export const guardarTema = (id: string | null, datos: DatosTema) => rpc<string>('cap_guardar_tema', { p_id: id, p_datos: datos })
+export const cambiarEstado = (id: string, estado: 'lanzado' | 'inactivo') => rpc<void>('cap_cambiar_estado', { p_tema: id, p_estado: estado })
+
+/** Texto corto de a quién aplica un tema. */
+export function textoAlcance(t: Pick<Tema, 'alcance_tipo' | 'alcance_roles' | 'alcance_areas'>, nombreArea: (id: string) => string) {
+  if (t.alcance_tipo === 'roles') return t.alcance_roles.map((r) => ROL_ADICIONAL[r]).join(', ')
+  if (t.alcance_tipo === 'areas') return t.alcance_areas.map(nombreArea).join(', ')
+  return 'Todos los trabajadores'
+}

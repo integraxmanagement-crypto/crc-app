@@ -1,4 +1,4 @@
-import { UsersRound, CalendarDays, ChevronDown, ClipboardList, Folder, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
+import { UsersRound, CalendarDays, ChevronDown, ClipboardList, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { type CopiaLocal, leerCopia } from './inspecciones/campo'
 import { type Categoria, agruparPorCategoria } from './inspecciones/categorias'
@@ -136,6 +136,12 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
           {perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '') && (
             <button type="button" onClick={ir_('/epp')} {...aqui(ruta[0] === 'epp')}>
               <HardHat size={18} aria-hidden="true" /> Gestión de EPPs
+            </button>
+          )}
+          {/* Capacitaciones (30/11/2026), debajo de Gestión de EPPs. */}
+          {perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '') && (
+            <button type="button" onClick={ir_('/capacitaciones')} {...aqui(ruta[0] === 'capacitaciones')}>
+              <GraduationCap size={18} aria-hidden="true" /> Capacitaciones
             </button>
           )}
           {perfil.empresaId && (

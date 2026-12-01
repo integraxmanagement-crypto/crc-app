@@ -14,6 +14,10 @@ export const supabase = url && key ? createClient(url, key) : null
 const SOLO_LECTURA = new Set([
   'avance_periodo',
   'buscar_trabajadores_epp',
+  'cap_examen',
+  'cap_matriz',
+  'cap_mis_capacitaciones',
+  'cap_preparar',
   'condiciones_abiertas_ipf',
   'contactos_equipo_sst',
   'contrasena_vencida',

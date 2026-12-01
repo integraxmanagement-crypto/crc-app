@@ -42,6 +42,7 @@ import { ir, useRuta } from './ruta'
 import { elegirSede, useSedeActiva, validarSede } from './sedeActiva'
 import { type Perfil, esAdminDeEmpresa, puede, useSesion } from './sesion'
 import { EquipoSst } from './equipo/EquipoSst'
+import { Capacitaciones, gestionaCapacitaciones } from './capacitaciones/Capacitaciones'
 import { GestionEpp } from './epp/GestionEpp'
 import { Solicitudes } from './solicitudes/Solicitudes'
 import { Intentos } from './usuarios/Intentos'
@@ -267,6 +268,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
   // Gestión de EPPs: control de entrega de equipos de protección personal (09/11/2026). La base de datos decide lo que cada uno hace.
   if (ruta[0] === 'epp' && perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? ''))
     return <GestionEpp key="epp" cuenta={perfil.id} empresaId={perfil.empresaId} nombre={perfil.apellidosNombres} cargo={perfil.puesto} esAdmin={esAdminDeEmpresa(perfil)} online={online} />
+  // Capacitaciones (30/11/2026): por ahora la gestionan administradores y gestores; la vista de cada persona llega en un paso siguiente.
+  if (ruta[0] === 'capacitaciones' && perfil.empresaId && gestionaCapacitaciones(perfil)) return <Capacitaciones perfil={perfil} ruta={ruta} online={online} />
   if (ruta[0] === 'hallazgos' && perfil.empresaId)
     return <Hallazgos key={ruta[1] ?? 'todos'} empresaId={perfil.empresaId} cuenta={perfil.id} gestiona={esEquipoSso(perfil)} online={online} inspeccionId={ruta[1]} />
   if ((ruta[0] === 'formatos' || ruta[0] === 'activos') && esEquipoSso(perfil) && perfil.empresaId) {

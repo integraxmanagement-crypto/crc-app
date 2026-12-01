@@ -1,0 +1,154 @@
+import { GraduationCap, Pencil, Play, Plus, Power, Video } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { leerUnidades } from '../areas'
+import { Aviso, Seccion } from '../empresas/campos'
+import { ir } from '../ruta'
+import type { Perfil } from '../sesion'
+import type { Unidad } from '../usuarios/datos'
+import './capacitaciones.css'
+import { type Tema, cambiarEstado, leerGrupos, listarTemas, textoAlcance } from './datos'
+import { FormTema } from './FormTema'
+
+/** Rol en Capacitaciones, igual que en la base de datos (app.rol_capacitaciones). */
+export const gestionaCapacitaciones = (p: Perfil) => ['admin_empresa', 'admin_sede', 'gestor'].includes(p.rolCodigo ?? '')
+
+/**
+ * Capacitaciones (pedido del dueño, 30/11/2026). Rutas:
+ *   #/capacitaciones                    lista de temas (y, en pasos siguientes, indicadores y detalle por trabajador)
+ *   #/capacitaciones/tema/nuevo         crear un tema
+ *   #/capacitaciones/tema/<id>/editar   editar un tema
+ */
+export function Capacitaciones({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; online: boolean }) {
+  if (ruta[1] === 'tema' && ruta[2] === 'nuevo' && gestionaCapacitaciones(perfil)) return <FormTema key="nuevo" id={null} perfil={perfil} online={online} />
+  if (ruta[1] === 'tema' && ruta[2] && ruta[3] === 'editar' && gestionaCapacitaciones(perfil)) return <FormTema key={ruta[2]} id={ruta[2]} perfil={perfil} online={online} />
+  return <Temas perfil={perfil} online={online} />
+}
+
+function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
+  const [temas, setTemas] = useState<Tema[] | null>(null)
+  const [unidades, setUnidades] = useState<Unidad[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState<string | null>(null)
+  const general = perfil.rolCodigo === 'admin_empresa'
+  const gestiona = gestionaCapacitaciones(perfil)
+
+  const cargar = useCallback(() => {
+    if (!perfil.empresaId) return
+    Promise.all([leerGrupos(), listarTemas(), leerUnidades(perfil.empresaId)]).then(
+      ([, t, u]) => (setTemas(t), setUnidades(u), setError(null)),
+      (e) => setError((e as Error).message),
+    )
+  }, [perfil.empresaId])
+  useEffect(() => {
+    if (online) cargar() // eslint-disable-line react-hooks/set-state-in-effect
+  }, [online, cargar])
+
+  const nombreArea = useMemo(() => {
+    const m = new Map(unidades.map((u) => [u.id, u.nombre]))
+    return (id: string) => m.get(id) ?? 'área retirada'
+  }, [unidades])
+  // Puedo editar un tema de toda la empresa si soy administrador general; uno de sede, si tengo esa sede.
+  const puedoEditar = (t: Tema) => gestiona && (general || (t.sede_id !== null && perfil.sedes.some((s) => s.id === t.sede_id)))
+
+  async function alternar(t: Tema) {
+    setOcupado(t.id)
+    setError(null)
+    try {
+      await cambiarEstado(t.id, t.estado === 'lanzado' ? 'inactivo' : 'lanzado')
+      cargar()
+    } catch (e) {
+      setError(`«${t.titulo}»: ${(e as Error).message}`)
+    } finally {
+      setOcupado(null)
+    }
+  }
+
+  return (
+    <div className="detalle capacitaciones">
+      <header className="detalle-cab">
+        <h1>
+          <GraduationCap size={26} aria-hidden="true" /> Capacitaciones
+        </h1>
+        <p>Temas de capacitación con su evaluación. Un tema inactivo no le aparece a nadie; al lanzarlo, le aparece a quienes aplica.</p>
+      </header>
+      {!online ? (
+        <p className="nota">Capacitaciones necesita señal.</p>
+      ) : (
+        <Seccion
+          titulo="Temas"
+          accion={
+            gestiona && (
+              <button className="btn" type="button" onClick={() => ir('/capacitaciones/tema/nuevo')}>
+                <Plus size={18} aria-hidden="true" /> Agregar nuevo tema
+              </button>
+            )
+          }
+        >
+          <Aviso>{error}</Aviso>
+          {temas === null ? (
+            <p className="nota">Cargando…</p>
+          ) : !temas.length ? (
+            <p className="nota">Todavía no hay temas. {gestiona ? 'Crea el primero con «Agregar nuevo tema».' : ''}</p>
+          ) : (
+            <div className="tabla-scroll">
+              <table className="tabla cap-tabla">
+                <thead>
+                  <tr>
+                    <th>Tema</th>
+                    <th>Grupo</th>
+                    <th>Dónde</th>
+                    <th>A quién</th>
+                    <th>Preguntas</th>
+                    <th>Estado</th>
+                    {gestiona && <th><span className="solo-lectores">Acciones</span></th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {temas.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <b>{t.titulo}</b>
+                        <small className="cap-sub">
+                          {t.obligatorio ? 'Obligatorio' : 'Opcional'} · Nota mínima {Number(t.nota_minima)}
+                          {t.vigencia_meses ? ` · Se renueva cada ${t.vigencia_meses} meses` : ' · Una sola vez'}
+                          {t.con_video && (
+                            <>
+                              {' · '}
+                              <Video size={12} aria-hidden="true" /> Con video
+                            </>
+                          )}
+                        </small>
+                      </td>
+                      <td>{t.cap_grupos?.nombre ?? '—'}</td>
+                      <td>{t.sede_id ? t.sedes?.nombre : 'Toda la empresa'}</td>
+                      <td>{textoAlcance(t, nombreArea)}</td>
+                      <td>{t.cap_preguntas?.[0]?.count ?? 0}</td>
+                      <td>
+                        <span className={`cap-estado cap-${t.estado}`}>{t.estado === 'lanzado' ? 'Lanzado' : 'Inactivo'}</span>
+                      </td>
+                      {gestiona && (
+                        <td className="cap-acciones">
+                          {puedoEditar(t) && (
+                            <>
+                              <button className="btn-link" type="button" onClick={() => ir(`/capacitaciones/tema/${t.id}/editar`)}>
+                                <Pencil size={14} aria-hidden="true" /> Editar
+                              </button>
+                              <button className="btn-link" type="button" disabled={ocupado === t.id} onClick={() => void alternar(t)}>
+                                {t.estado === 'lanzado' ? <Power size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}{' '}
+                                {t.estado === 'lanzado' ? 'Pasar a inactivo' : 'Lanzar'}
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Seccion>
+      )}
+    </div>
+  )
+}

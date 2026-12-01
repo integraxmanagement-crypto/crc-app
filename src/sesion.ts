@@ -156,13 +156,27 @@ export function useSesion(online: boolean) {
     let activo = true
     supabase.auth.refreshSession().then(async ({ error }) => {
       if (!activo) return
-      if (error && error.name !== 'AuthRetryableFetchError') {
-        await supabase?.auth.signOut({ scope: 'local' })
-        guardarPerfil(null)
-        setSesion({ fase: 'fuera', aviso: error.message.includes('inhabilitada') ? AVISO_INHABILITADA : 'Tu sesión terminó. Vuelve a ingresar.' })
-      } else if (!error) {
+      if (!error) {
         void cargar(id)
+        return
       }
+      if (error.name === 'AuthRetryableFetchError') return // sin respuesta: se vuelve a revisar cuando regrese la señal
+      const cesada = error.message.includes('inhabilitada')
+      if (!cesada) {
+        // Con la app abierta en dos pestañas, la otra pudo renovar el permiso al mismo tiempo (el anterior deja de servir)
+        // o cerrar la sesión. Si sigue habiendo una sesión guardada, se continúa con ella; si no, ya se pasó a «fuera».
+        // Antes esto cerraba la sesión en todas las pestañas apenas se ingresaba (corregido el 30/11/2026).
+        const { data } = await supabase!.auth.getSession()
+        if (!activo) return
+        if (data.session) {
+          void cargar(id)
+          return
+        }
+        if (error.name === 'AuthSessionMissingError') return
+      }
+      await supabase?.auth.signOut({ scope: 'local' })
+      guardarPerfil(null)
+      setSesion({ fase: 'fuera', aviso: cesada ? AVISO_INHABILITADA : 'Tu sesión terminó. Vuelve a ingresar.' })
     })
     return () => {
       activo = false
