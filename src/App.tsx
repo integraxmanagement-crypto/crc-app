@@ -388,4 +388,4 @@ export default function App() {
   )
 }
 
-const VERSION = 'Versión 0.9.6'
+const VERSION = 'Versión 0.9.7'
