@@ -7,6 +7,7 @@ import type { Perfil } from '../sesion'
 import type { Unidad } from '../usuarios/datos'
 import './capacitaciones.css'
 import { type Tema, cambiarEstado, leerGrupos, listarTemas, textoAlcance } from './datos'
+import { Examen } from './Examen'
 import { FormTema } from './FormTema'
 
 /** Rol en Capacitaciones, igual que en la base de datos (app.rol_capacitaciones). */
@@ -17,10 +18,12 @@ export const gestionaCapacitaciones = (p: Perfil) => ['admin_empresa', 'admin_se
  *   #/capacitaciones                    lista de temas (y, en pasos siguientes, indicadores y detalle por trabajador)
  *   #/capacitaciones/tema/nuevo         crear un tema
  *   #/capacitaciones/tema/<id>/editar   editar un tema
+ *   #/capacitaciones/tema/<id>          dar el examen (es el enlace que se copia y se envía a cada trabajador)
  */
 export function Capacitaciones({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; online: boolean }) {
   if (ruta[1] === 'tema' && ruta[2] === 'nuevo' && gestionaCapacitaciones(perfil)) return <FormTema key="nuevo" id={null} perfil={perfil} online={online} />
   if (ruta[1] === 'tema' && ruta[2] && ruta[3] === 'editar' && gestionaCapacitaciones(perfil)) return <FormTema key={ruta[2]} id={ruta[2]} perfil={perfil} online={online} />
+  if (ruta[1] === 'tema' && ruta[2] && !ruta[3]) return <Examen key={ruta[2]} temaId={ruta[2]} perfil={perfil} online={online} />
   return <Temas perfil={perfil} online={online} />
 }
 
