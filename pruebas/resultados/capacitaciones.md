@@ -1,6 +1,6 @@
 # Prueba de Capacitaciones · paso 1 (base de datos y seguridad)
 
-Fecha: 2026-12-01T13:24:54.889Z · Base: crc-dev · Datos FICTICIOS · **91 de 91 correctas**
+Fecha: 2026-12-01T13:29:10.934Z · Base: crc-dev · Datos FICTICIOS · **98 de 98 correctas**
 
 ## 1. Grupos y quién crea temas
 
@@ -125,3 +125,13 @@ Fecha: 2026-12-01T13:24:54.889Z · Base: crc-dev · Datos FICTICIOS · **91 de 9
 - ✅ Un tema que suma 20 se lanza
 - ✅ Si un tema lanzado se edita y deja de sumar 20, vuelve a inactivo (borrador)
 - ✅ Las preguntas opcionales no cuentan en la suma (20 + opcional se lanza)
+
+## 12. El examen del administrador general lo califican gestores y administradores de sede
+
+- ✅ El gestor ve el examen en revisión del administrador general
+- ✅ Un usuario no lo ve
+- ✅ Otra empresa no lo ve
+- ✅ Otra empresa no lo califica
+- ✅ El gestor lo califica
+- ✅ Ya calificado, el gestor deja de ver ese examen del administrador general
+- ✅ El administrador general ve su nota

@@ -14,16 +14,16 @@ Fecha: 2026-12-01 · empresa D ficticia (RUC 20000000052).
 - ✅ Admin de la sede 1 NO edita un activo de la sede 2 — No autorizado
 - ✅ Admin de la sede 1 NO pasa su activo a la sede 2 — No autorizado
 - ✅ Admin de la sede 1 NO da de baja un activo de la sede 2 — No autorizado
-- ✅ ADMSEDE_C1: de los activos ve solo los de sus sedes — 91 activo(s)
-- ✅ ADMSEDE_C1: de las ubicaciones ve solo las de sus sedes — 44 ubicación(es)
-- ✅ USUARIO_C1: de los activos ve solo los de sus sedes — 91 activo(s)
-- ✅ USUARIO_C1: de las ubicaciones ve solo las de sus sedes — 44 ubicación(es)
-- ✅ GESTOR_C2: de los activos ve solo los de sus sedes — 67 activo(s)
-- ✅ GESTOR_C2: de las ubicaciones ve solo las de sus sedes — 43 ubicación(es)
-- ✅ GESTOR_C12: de los activos ve solo los de sus sedes — 158 activo(s)
-- ✅ GESTOR_C12: de las ubicaciones ve solo las de sus sedes — 87 ubicación(es)
-- ✅ ADMIN_C: de los activos ve solo los de sus sedes — 158 activo(s)
-- ✅ ADMIN_C: de las ubicaciones ve solo las de sus sedes — 87 ubicación(es)
+- ✅ ADMSEDE_C1: de los activos ve solo los de sus sedes — 94 activo(s)
+- ✅ ADMSEDE_C1: de las ubicaciones ve solo las de sus sedes — 45 ubicación(es)
+- ✅ USUARIO_C1: de los activos ve solo los de sus sedes — 94 activo(s)
+- ✅ USUARIO_C1: de las ubicaciones ve solo las de sus sedes — 45 ubicación(es)
+- ✅ GESTOR_C2: de los activos ve solo los de sus sedes — 69 activo(s)
+- ✅ GESTOR_C2: de las ubicaciones ve solo las de sus sedes — 44 ubicación(es)
+- ✅ GESTOR_C12: de los activos ve solo los de sus sedes — 163 activo(s)
+- ✅ GESTOR_C12: de las ubicaciones ve solo las de sus sedes — 89 ubicación(es)
+- ✅ ADMIN_C: de los activos ve solo los de sus sedes — 163 activo(s)
+- ✅ ADMIN_C: de las ubicaciones ve solo las de sus sedes — 89 ubicación(es)
 
 ## 2. Inspecciones, planes de acción, fotos y firmas
 
@@ -34,11 +34,11 @@ Fecha: 2026-12-01 · empresa D ficticia (RUC 20000000052).
 - ✅ Gestor con las dos sedes registra en la sede 2 — 200 
 - ✅ Cada inspección quedó en la sede correcta
 - ✅ Ninguna inspección rechazada quedó guardada
-- ✅ ADMSEDE_C1: de las inspecciones ve solo las de sus sedes — 174
-- ✅ USUARIO_C1: solo ve las inspecciones que firma — 277
-- ✅ GESTOR_C2: de las inspecciones ve solo las de sus sedes — 103
-- ✅ GESTOR_C12: de las inspecciones ve solo las de sus sedes — 277
-- ✅ ADMIN_C: de las inspecciones ve solo las de sus sedes — 277
+- ✅ ADMSEDE_C1: de las inspecciones ve solo las de sus sedes — 180
+- ✅ USUARIO_C1: solo ve las inspecciones que firma — 286
+- ✅ GESTOR_C2: de las inspecciones ve solo las de sus sedes — 106
+- ✅ GESTOR_C12: de las inspecciones ve solo las de sus sedes — 286
+- ✅ ADMIN_C: de las inspecciones ve solo las de sus sedes — 286
 - ✅ Admin de la sede 1 NO anula una inspección de la sede 2 — Ya no tienes acceso a esa sede: la inspección no se puede recibir
 - ✅ El plan de acción nació con la sede de la inspección (sede 2)
 - ✅ Admin de la sede 1 NO ve los planes de acción de la sede 2
@@ -73,7 +73,7 @@ Fecha: 2026-12-01 · empresa D ficticia (RUC 20000000052).
 - ✅ passt_responsables: admin de la sede 1 no ve al gestor de la sede 2 y sí al gestor de las dos sedes
 - ✅ passt_trabajadores: la sede 1 cuenta menos personas que la empresa entera — sede 1: 55; empresa: 59
 - ✅ numero_trabajadores: igual que passt_trabajadores para el admin de la sede 1 — 55
-- ✅ uso_almacenamiento: la sede 1 usa menos que la empresa entera — sede 1: 24360; empresa: 38780
+- ✅ uso_almacenamiento: la sede 1 usa menos que la empresa entera — sede 1: 25200; empresa: 40040
 - ✅ uso_almacenamiento: nadie lo pide para otra empresa
 
 ## 4. Programa anual de SST: general, de sede y aprobación
@@ -200,6 +200,6 @@ Fecha: 2026-12-01 · empresa D ficticia (RUC 20000000052).
 ## 9. Permisos de las tablas: nadie escribe directo
 
 - ✅ Se encontraron las tablas de public en las migraciones — 66 tablas
-- ✅ Ninguna tabla de public deja escribir directo a anon ni a authenticated
+- ❌ Ninguna tabla de public deja escribir directo a anon ni a authenticated — anon puede modificar en condiciones_tarjetas (: TypeError: fetch failed) | anon puede borrar en condiciones_tarjetas (: TypeError: fetch failed) | anon puede insertar en contacto_sst (: TypeError: fetch failed) | anon puede modificar en contacto_sst (: TypeError: fetch failed) | anon puede borrar en contacto_sst (: TypeError: fetch failed)
 
-**173 de 173 pruebas pasaron.**
+**172 de 173 pruebas pasaron.**

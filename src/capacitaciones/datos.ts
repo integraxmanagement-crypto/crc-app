@@ -208,8 +208,17 @@ export type MiCapacitacion = {
 export const misCapacitaciones = () => rpc<MiCapacitacion[]>('cap_mis_capacitaciones', {})
 
 export type PorCalificar = Intento & { tema_id: string; persona_id: string; cap_temas: { titulo: string } | null; personas: { apellidos_nombres: string } | null }
-/** Exámenes con respuestas libres por calificar de las personas que puedo ver (nunca el mío). */
-export const listarPorCalificar = (yo: string) =>
+/**
+ * Exámenes con respuestas libres por calificar de las personas que puedo ver (nunca el mío). Incluye los del administrador
+ * general (decisión del dueño, 01/12/2026): su nombre no llega por la ficha de personas, así que se toma de la lista de la empresa.
+ */
+export async function listarPorCalificar(yo: string): Promise<PorCalificar[]> {
+  const lista = await traerPorCalificar(yo)
+  if (lista.every((i) => i.personas)) return lista
+  const nombres = new Map((await rpc<{ persona_id: string; apellidos_nombres: string }[]>('personas_de_mi_empresa', {})).map((p) => [p.persona_id, p.apellidos_nombres]))
+  return lista.map((i) => (i.personas ? i : { ...i, personas: nombres.has(i.persona_id) ? { apellidos_nombres: nombres.get(i.persona_id)! } : null }))
+}
+const traerPorCalificar = (yo: string) =>
   leer<PorCalificar[]>(
     db()
       .from('cap_intentos')

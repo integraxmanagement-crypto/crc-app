@@ -240,6 +240,20 @@ seccion('11. La evaluación debe sumar 20 puntos')
   comprobar('Las preguntas opcionales no cuentan en la suma (20 + opcional se lanza)', !(await s.ADMIN_A.rpc('cap_cambiar_estado', { p_tema: op.data, p_estado: 'lanzado' })).error)
 }
 
+seccion('12. El examen del administrador general lo califican gestores y administradores de sede')
+{
+  const idAdmin = propio.data?.intento_id
+  const veG = ((await s.GESTOR_A.from('cap_intentos').select('id, estado').eq('id', idAdmin)).data ?? [])
+  comprobar('El gestor ve el examen en revisión del administrador general', veG.length === 1 && veG[0].estado === 'en_revision')
+  comprobar('Un usuario no lo ve', ((await s.USUARIO_A2.from('cap_intentos').select('id').eq('id', idAdmin)).data ?? []).length === 0)
+  comprobar('Otra empresa no lo ve', ((await s.ADMIN_B.from('cap_intentos').select('id').eq('id', idAdmin)).data ?? []).length === 0)
+  comprobar('Otra empresa no lo califica', NO_AUTORIZADO(await s.ADMIN_B.rpc('cap_calificar', { p_intento: idAdmin, p_puntajes: { [P[4]]: 4 } })))
+  const cg = await s.GESTOR_A.rpc('cap_calificar', { p_intento: idAdmin, p_puntajes: { [P[4]]: 4 } })
+  comprobar('El gestor lo califica', !cg.error && Boolean(cg.data?.estado), cg.error?.message)
+  comprobar('Ya calificado, el gestor deja de ver ese examen del administrador general', ((await s.GESTOR_A.from('cap_intentos').select('id').eq('id', idAdmin)).data ?? []).length === 0)
+  comprobar('El administrador general ve su nota', ((await s.ADMIN_A.from('cap_intentos').select('estado').eq('id', idAdmin).single()).data?.estado ?? 'en_revision') !== 'en_revision')
+}
+
 const fallas = resumen()
 const lineas = ['# Prueba de Capacitaciones · paso 1 (base de datos y seguridad)', '', `Fecha: ${new Date().toISOString()} · Base: crc-dev · Datos FICTICIOS · **${resultados.length - fallas} de ${resultados.length} correctas**`, '']
 grupos.forEach((g, i) => {
