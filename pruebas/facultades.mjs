@@ -100,7 +100,7 @@ const insp = async () => ({
 })
 const I = await insp()
 const verInsp = async (n) => ((await s[n].from('inspecciones').select('id, sede_id, estado').eq('empresa_id', empresa)).data ?? [])
-const hallazgosDe = async (n) => ((await s[n].from('hallazgos').select('id, sede_id').eq('empresa_id', empresa)).data ?? [])
+const hallazgosDe = async (n) => ((await s[n].from('hallazgos').select('id, sede_id, estado').eq('empresa_id', empresa)).data ?? [])
 
 // ───────────────────────────────────────────────
 seccion('1. El rol nuevo y sus permisos')
@@ -160,7 +160,8 @@ seccion('2. Usuario gestor: sin facultades no ve nada; con cada una, solo lo suy
   await dar('ADMSEDE_C2', V.USUGES_C2, 'hallazgos.gestionar')
   const hz = await hallazgosDe('USUGES_C2')
   comprobar('Con «gestionar planes de acción» ve los de la sede 2 y solo esos', hz.length > 0 && hz.every((h) => h.sede_id === S2))
-  const hid = hz[0]?.id
+  // Uno que siga abierto: los anteriores pudieron quedar cerrados por otras corridas de las pruebas.
+  const hid = (hz.find((h) => h.estado === 'abierto' || h.estado === 'en_proceso') ?? hz[0])?.id
   const gest = await s.USUGES_C2.rpc('gestionar_hallazgo', { p_id: hid, p_datos: { responsable_id: ID.GESTOR_C2, plazo: '2026-12-31', accion: 'Revisar el tablero (ficticio)' } })
   comprobar('…y los gestiona', !gest.error, gest.error?.message)
   comprobar('El usuario gestor de la sede 1 no gestiona el de la sede 2', SIN_PERMISO(await s.USUGES_C1.rpc('gestionar_hallazgo', { p_id: hid, p_datos: { responsable_id: ID.USUGES_C1, plazo: '2026-12-31', accion: 'Intruso' } })))

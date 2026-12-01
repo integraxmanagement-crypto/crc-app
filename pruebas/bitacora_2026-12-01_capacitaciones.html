@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Capacitaciones</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:0 auto;padding:24px 16px;color:#1c2b36;background:#fff;line-height:1.5}
+h1{color:#0B3C5D;border-bottom:3px solid #1BA39C;padding-bottom:8px}h2{color:#0B3C5D;margin-top:2em}
+code{background:#eef5f7;padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;width:100%;margin:.5em 0}th{background:#0B3C5D;color:#fff;text-align:left}th,td{padding:7px 10px;border-bottom:1px solid #d5e3e8;vertical-align:top}
+.tag{background:#1BA39C;color:#fff;padding:2px 8px;border-radius:10px;font-size:.85em}.pend{background:#d98e04;color:#fff;padding:2px 8px;border-radius:10px;font-size:.85em}
+.meta{color:#4a6273}.ok{color:#0e7068;font-weight:600}
+.caja{border-left:4px solid #1BA39C;background:#f3f8f8;padding:8px 14px;margin:1em 0}
+.aviso{border-left:4px solid #b4432f;background:#fbeeeb;padding:8px 14px;margin:1em 0}</style></head><body>
+<h1>Capacitaciones</h1>
+<p class="meta">Fechas: 2026-11-30 a 2026-12-01 · ID Gantt: nuevo pedido del dueño · Estado: <span class="tag">Hecho en crc-dev</span> <span class="pend">Sin publicar</span></p>
+<p>Repositorio: <code>crc-app</code>, rama <code>seguridad/bloqueo-simultaneo-y-cabeceras</code>, commits locales <code>0264a61</code> a <code>ac8d29f</code> más el de cierre (sin subir a GitHub). Base de datos: Supabase <code>crc-dev</code> (plan gratuito, sin costo). Sin librerías nuevas. Solo datos ficticios.</p>
+
+<div class="caja"><b>En resumen:</b> nueva sección «Capacitaciones», debajo de «Gestión de EPPs». Los administradores y gestores crean temas con su evaluación (opción múltiple, verdadero o falso, unir y respuesta libre, con puntaje y preguntas opcionales), eligen a quién aplica y los lanzan. Cada persona da el examen (con video previo si el tema lo tiene), ve su resultado y descarga su evaluación en PDF. La nota la calcula el servidor: las respuestas correctas nunca llegan al equipo de quien da el examen. Hay indicadores de cumplimiento general, por grupo y por tema, filtros por sede y área, detalle por trabajador con enlace para copiar, y calificación de respuestas libres. Además se corrigió un error antiguo que cerraba la sesión con la app abierta en dos pestañas.</div>
+
+<h2>Pasos</h2>
+<table><tr><th>Paso</th><th>Qué se hizo</th><th>Commit</th></tr>
+<tr><td>1 · Base de datos y seguridad</td><td>Tablas de grupos, temas, preguntas, intentos y videos abiertos. Quién puede lo decide el rol del vínculo (no toca roles ni permisos). Alcance calculado (todos, roles adicionales o áreas con subáreas). Nota de 0 a 20 calculada en el servidor; las respuestas libres quedan «en revisión». Migración <code>20261130230117_capacitaciones</code>.</td><td><code>0264a61</code></td></tr>
+<tr><td>2 · Crear y editar temas</td><td>Menú, lista de temas con lanzar o pasar a inactivo, y formulario con editor de preguntas de los 4 tipos. Preguntas bloqueadas cuando alguien ya dio el examen.</td><td><code>ead9b42</code></td></tr>
+<tr><td>— · Arreglo del ingreso</td><td>Con la app abierta en dos pestañas, la renovación del permiso en una cerraba la sesión en ambas (error desde el 22/10). Ahora, si otra pestaña ya renovó, se sigue con esa sesión.</td><td><code>ead9b42</code></td></tr>
+<tr><td>3 · Dar el examen</td><td>Video primero (queda anotado cuándo se abrió), preguntas, aviso de preguntas sin responder, resultado pregunta por pregunta sin revelar las correctas, intentos libres.</td><td><code>9443795</code></td></tr>
+<tr><td>4 · PDF de la evaluación</td><td>Datos de la persona (apellidos y nombres, documento), tema, grupo, sede, fecha, nota y estado, y cada pregunta con <b>lo que respondió</b> (pedido del dueño, 01/12) y si fue correcta, incorrecta o parcial. No indica la respuesta correcta.</td><td><code>28805e9</code>, <code>1fad8ac</code></td></tr>
+<tr><td>5 · Indicadores</td><td>Cumplimiento general y por grupo (solo temas lanzados y obligatorios), temario con porcentaje, filtros por sede y área, detalle por trabajador con ✓ / ✗ / en revisión / NA, enlace del examen para copiar y PDF de cada evaluación.</td><td><code>485c670</code></td></tr>
+<tr><td>6 · Vista por rol y calificar</td><td>Usuario: su avance y sus temas. Usuario gestor: además los indicadores (sin crear ni editar). Administradores y gestores: «Por calificar» con las respuestas libres; la nota final y los indicadores se actualizan solos.</td><td><code>ac8d29f</code></td></tr>
+</table>
+
+<h2>Pruebas</h2>
+<p>Capacitaciones <span class="ok">86 de 86</span> · separación entre empresas <span class="ok">106 de 106</span> · por sedes <span class="ok">173 de 173</span> · permisos de tablas <span class="ok">2 de 2</span> · usuarios <span class="ok">82 de 82</span> · perfil, avisos y términos <span class="ok">48 de 48</span> · cese <span class="ok">13 de 13</span> · candado <span class="ok">17 de 17</span> · facultades <span class="ok">164 de 164</span>.</p>
+<ul>
+<li>La prueba de facultades elegía un plan de acción que ya estaba cerrado por corridas anteriores; ahora elige uno abierto.</li>
+<li>«Vencido» se comprobó en la base sin dejar rastro: un intento aprobado hace 13 meses figura vencido con renovación cada 12 meses, y aprobado con 24 meses o sin renovación.</li>
+<li>En pantalla, con la cuenta ficticia del administrador de la Sede Norte: crear, lanzar y editar un tema; dar el examen dos veces (desaprobado con 6 y luego en revisión); PDF; indicadores; detalle por trabajador; calificar el examen del gestor ficticio (aprobado con 18). También a 375 px de ancho.</li>
+<li>No se vio en pantalla la vista de un usuario ni de un usuario gestor (requiere ingresar con esas cuentas). Lo que pueden leer lo cubre la prueba del paso 1.</li>
+</ul>
+
+<h2>(a) Decisiones del dueño</h2>
+<ul>
+<li>Filtros en la misma página (no correos).</li>
+<li>Alcance: todos, roles adicionales y áreas.</li>
+<li>Nota mínima por tema e intentos libres; cuenta la mejor nota.</li>
+<li>Cada tema decide si se renueva cada N meses.</li>
+<li>Doble clic en un trabajador: copiar el enlace del examen.</li>
+<li>Crean, editan, lanzan, inactivan y califican: administradores y gestores. El usuario gestor solo ve los indicadores.</li>
+<li>Cada tema elige toda la empresa o una sede.</li>
+<li>Video: basta con abrirlo para habilitar el examen.</li>
+<li>El PDF incluye lo que respondió la persona.</li>
+</ul>
+
+<h2>(b) Decisiones que dejó el asistente por defecto</h2>
+<ul>
+<li>Grupos de partida: De ley, Brigadistas, Comité y Otros (se pueden agregar más).</li>
+<li>Opción múltiple: todo o nada. «Unir»: puntaje parcial.</li>
+<li>Un tema de toda la empresa solo lo crea el administrador general; el gestor y el administrador de sede, solo de sus sedes.</li>
+<li>Las preguntas con sus respuestas solo las ve quien puede editar el tema.</li>
+<li>Con intentos, las preguntas ya no se cambian (para otro examen, un tema nuevo).</li>
+<li>Una respuesta libre sin calificar deja el tema «en revisión»; nadie califica su propio examen.</li>
+</ul>
+
+<h2>(c) Pendientes y riesgos</h2>
+<ul>
+<li>Abrir el video no garantiza que se haya visto completo (las plataformas no lo informan).</li>
+<li>La lista de temas y la del detalle por trabajador se desplazan hacia los lados en pantallas angostas.</li>
+<li>Quedaron en la Sede Norte de la empresa demo el tema «Uso de extintores (ficticio)» con intentos de prueba, y temas «CAP» de la prueba automática en las empresas ficticias A y C.</li>
+<li>Hay cambios sin guardar de otra sesión (ideas y comentarios, resumen de papel, tamaño de letra, botón «atrás»); no se incluyeron en estos commits.</li>
+</ul>
+
+<h2>Observaciones</h2>
+<ul>
+<li>Solo se crearon tablas nuevas; no se cambiaron <code>empresas</code>, <code>sedes</code>, <code>unidades</code>, <code>puestos</code>, <code>personas</code>, <code>vinculos</code>, <code>roles</code> ni <code>permisos</code>. No se tocaron las carpetas de contratistas y medio ambiente.</li>
+<li>No se tocó el Excel del Gantt.</li>
+</ul>
+</body></html>
