@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed, ExternalLink, Hourglass, PlayCircle, RotateCcw, Send, XCircle } from 'lucide-react'
+import { CheckCircle2, CircleDashed, ExternalLink, FileDown, Hourglass, PlayCircle, RotateCcw, Send, XCircle } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Aviso } from '../empresas/campos'
 import { ir } from '../ruta'
@@ -8,6 +8,7 @@ import {
   type DetalleRespuesta, ESTADO_TEMA, type Examen as DatosExamen, type Intento, type Opcion, type PreguntaExamen, type Respuesta,
   abrirVideo, enviarExamen, leerExamen, misIntentos, nota,
 } from './datos'
+import { pdfDeIntento } from './pdfExamen'
 
 const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
@@ -188,7 +189,9 @@ export function Examen({ temaId, perfil, online }: { temaId: string; perfil: Per
         </form>
       )}
 
-      {ultimo && !mostrarFormulario && <ResultadoIntento intento={ultimo} numero={intentos.length} />}
+      {ultimo && !mostrarFormulario && (
+        <ResultadoIntento intento={ultimo} numero={intentos.length} onPdf={() => pdfDeIntento(ultimo, intentos.length, perfil.id, temaId, t.titulo)} />
+      )}
       {intentos.length > 1 && !mostrarFormulario && (
         <details className="cap-historial">
           <summary>Intentos anteriores ({intentos.length - 1})</summary>
@@ -287,7 +290,20 @@ function PreguntaParaDar({ numero, pregunta: p, valor, onCambio }: { numero: num
 }
 
 /** Resultado de un intento: qué salió bien o mal, sin mostrar cuál era la respuesta correcta. */
-function ResultadoIntento({ intento, numero }: { intento: Intento; numero: number }) {
+function ResultadoIntento({ intento, numero, onPdf }: { intento: Intento; numero: number; onPdf: () => Promise<void> }) {
+  const [armando, setArmando] = useState(false)
+  const [falla, setFalla] = useState<string | null>(null)
+  async function pdf() {
+    setArmando(true)
+    setFalla(null)
+    try {
+      await onPdf()
+    } catch (e) {
+      setFalla((e as Error).message || 'No se pudo armar el PDF.')
+    } finally {
+      setArmando(false)
+    }
+  }
   const porId = new Map<string, DetalleRespuesta>(intento.detalle.map((d) => [d.id, d]))
   return (
     <section className="cap-paso cap-resultado">
@@ -325,6 +341,11 @@ function ResultadoIntento({ intento, numero }: { intento: Intento; numero: numbe
           )
         })}
       </ol>
+      <Aviso>{falla}</Aviso>
+      <button className="btn-sec" type="button" disabled={armando} onClick={() => void pdf()}>
+        <FileDown size={18} aria-hidden="true" /> {armando ? 'Armando el PDF…' : 'Descargar la evaluación en PDF'}
+      </button>
+      <small className="ayuda">El PDF lleva tus datos, el resultado y qué preguntas fueron correctas o incorrectas, sin las respuestas correctas.</small>
     </section>
   )
 }
