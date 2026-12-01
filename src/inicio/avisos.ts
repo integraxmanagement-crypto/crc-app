@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 
-/** Lo que espera a la persona: planes de acción a su cargo, firmas pendientes y solicitudes de cambio. */
-export type Avisos = { hallazgos: number; firmas: number; solicitudes: number }
-const NADA: Avisos = { hallazgos: 0, firmas: 0, solicitudes: 0 }
+/** Lo que espera a la persona: planes de acción a su cargo, firmas pendientes, solicitudes de cambio y capacitaciones (01/12/2026). */
+export type Avisos = { hallazgos: number; firmas: number; solicitudes: number; capacitaciones: number; capacitaciones_nuevas: number }
+const NADA: Avisos = { hallazgos: 0, firmas: 0, solicitudes: 0, capacitaciones: 0, capacitaciones_nuevas: 0 }
 const CADA_MS = 120_000
 
 /**

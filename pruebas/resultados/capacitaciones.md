@@ -1,6 +1,6 @@
 # Prueba de Capacitaciones · paso 1 (base de datos y seguridad)
 
-Fecha: 2026-12-01T13:41:23.660Z · Base: crc-dev · Datos FICTICIOS · **108 de 108 correctas**
+Fecha: 2026-12-01T13:52:10.899Z · Base: crc-dev · Datos FICTICIOS · **111 de 111 correctas**
 
 ## 1. Grupos y quién crea temas
 
@@ -33,6 +33,8 @@ Fecha: 2026-12-01T13:41:23.660Z · Base: crc-dev · Datos FICTICIOS · **108 de 
 - ✅ Un usuario no puede lanzarlo
 - ✅ Un gestor no lanza un tema de toda la empresa
 - ✅ El administrador lo lanza
+- ✅ Al lanzarlo, la campana del usuario suma 1 capacitación pendiente y 1 nueva
+- ✅ A otra empresa no le aparece
 - ✅ Ahora el usuario lo tiene pendiente
 - ✅ Otra empresa no ve el tema
 - ✅ Otra empresa no puede abrir el examen
@@ -69,6 +71,7 @@ Fecha: 2026-12-01T13:41:23.660Z · Base: crc-dev · Datos FICTICIOS · **108 de 
 - ✅ No se califica dos veces
 - ✅ Ya aprobado, no puede volver a darlo
 - ✅ En sus capacitaciones figura aprobado con la mejor nota
+- ✅ Aprobado, ya no cuenta en su campana
 - ✅ El administrador también da el examen (el tema es para todos)
 - ✅ Nadie califica su propio examen
 

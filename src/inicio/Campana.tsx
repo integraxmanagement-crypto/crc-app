@@ -1,5 +1,5 @@
 import { plural } from '../plural'
-import { Bell, Inbox, ListChecks, PenLine } from 'lucide-react'
+import { Bell, GraduationCap, Inbox, ListChecks, PenLine } from 'lucide-react'
 import { useMenu } from '../hooks'
 import { ir } from '../ruta'
 import type { Avisos } from './avisos'
@@ -11,9 +11,9 @@ import type { Avisos } from './avisos'
  */
 export function Campana({ avisos, resuelve = false }: { avisos: Avisos; resuelve?: boolean }) {
   const { abierto, setAbierto, caja } = useMenu<HTMLDivElement>()
-  // Los tres números llegan juntos del servidor (una llamada cada 2 minutos; ver avisos.ts).
-  const { firmas, hallazgos, solicitudes } = avisos
-  const total = firmas + hallazgos + solicitudes
+  // Los números llegan juntos del servidor (una llamada cada 2 minutos; ver avisos.ts).
+  const { firmas, hallazgos, solicitudes, capacitaciones = 0, capacitaciones_nuevas: nuevas = 0 } = avisos
+  const total = firmas + hallazgos + solicitudes + capacitaciones
 
   const elegir = (ruta: string) => () => {
     setAbierto(false)
@@ -39,6 +39,15 @@ export function Campana({ avisos, resuelve = false }: { avisos: Avisos; resuelve
           {solicitudes > 0 && (
             <button type="button" role="menuitem" onClick={elegir('/solicitudes')}>
               <Inbox size={18} aria-hidden="true" /> {resuelve ? `Tienes ${solicitudes === 1 ? '1 solicitud o aviso' : `${solicitudes} solicitudes o avisos`} de los gestores` : `Tienes ${solicitudes} respuesta(s) a tus solicitudes`}
+            </button>
+          )}
+          {/* Capacitaciones (01/12/2026): al lanzar un tema, le aparece a cada persona a la que le toca. «Nueva»: lanzada hace 7 días o menos. */}
+          {capacitaciones > 0 && (
+            <button type="button" role="menuitem" onClick={elegir('/capacitaciones')}>
+              <GraduationCap size={18} aria-hidden="true" />{' '}
+              {nuevas > 0
+                ? `${nuevas === 1 ? 'Se agregó 1 capacitación nueva' : `Se agregaron ${nuevas} capacitaciones nuevas`} · tienes ${capacitaciones === 1 ? '1 pendiente' : `${capacitaciones} pendientes`}`
+                : `Tienes ${capacitaciones === 1 ? '1 capacitación pendiente' : `${capacitaciones} capacitaciones pendientes`}`}
             </button>
           )}
           {firmas > 0 && (

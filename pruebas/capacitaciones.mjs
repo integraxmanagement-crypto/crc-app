@@ -91,8 +91,12 @@ const T1 = t1.data
 comprobar('Nace inactivo: el usuario todavía no lo ve', ((await s.USUARIO_A2.rpc('cap_mis_capacitaciones')).data ?? []).every((x) => x.tema_id !== T1))
 comprobar('Un usuario no puede lanzarlo', NO_AUTORIZADO(await s.USUARIO_A2.rpc('cap_cambiar_estado', { p_tema: T1, p_estado: 'lanzado' })))
 comprobar('Un gestor no lanza un tema de toda la empresa', NO_AUTORIZADO(await s.GESTOR_A.rpc('cap_cambiar_estado', { p_tema: T1, p_estado: 'lanzado' })))
+const avisosAntes = (await s.USUARIO_A2.rpc('mis_avisos')).data
 const lz = await s.ADMIN_A.rpc('cap_cambiar_estado', { p_tema: T1, p_estado: 'lanzado' })
 comprobar('El administrador lo lanza', !lz.error, lz.error?.message)
+const avisosDespues = (await s.USUARIO_A2.rpc('mis_avisos')).data
+comprobar('Al lanzarlo, la campana del usuario suma 1 capacitación pendiente y 1 nueva', avisosDespues?.capacitaciones === avisosAntes?.capacitaciones + 1 && avisosDespues?.capacitaciones_nuevas === avisosAntes?.capacitaciones_nuevas + 1, `${avisosAntes?.capacitaciones}/${avisosAntes?.capacitaciones_nuevas} → ${avisosDespues?.capacitaciones}/${avisosDespues?.capacitaciones_nuevas}`)
+comprobar('A otra empresa no le aparece', !((await s.ADMIN_B.rpc('cap_mis_capacitaciones')).data ?? []).some((x) => x.tema_id === T1))
 comprobar('Ahora el usuario lo tiene pendiente', ((await s.USUARIO_A2.rpc('cap_mis_capacitaciones')).data ?? []).some((x) => x.tema_id === T1 && x.estado === 'pendiente'))
 comprobar('Otra empresa no ve el tema', ((await s.ADMIN_B.from('cap_temas').select('id').eq('id', T1)).data ?? []).length === 0)
 comprobar('Otra empresa no puede abrir el examen', NO_AUTORIZADO(await s.ADMIN_B.rpc('cap_examen', { p_tema: T1 })))
@@ -139,6 +143,7 @@ comprobar('No se califica dos veces', /ya tiene nota/.test((await s.GESTOR_A.rpc
 comprobar('Ya aprobado, no puede volver a darlo', /Ya aprobaste/.test((await s.USUARIO_A2.rpc('cap_enviar_examen', { p_tema: T1, p_respuestas: {} })).error?.message ?? ''))
 const mis = ((await s.USUARIO_A2.rpc('cap_mis_capacitaciones')).data ?? []).find((x) => x.tema_id === T1)
 comprobar('En sus capacitaciones figura aprobado con la mejor nota', mis?.estado === 'aprobado' && Number(mis.nota) === 19)
+comprobar('Aprobado, ya no cuenta en su campana', (await s.USUARIO_A2.rpc('mis_avisos')).data?.capacitaciones === avisosAntes?.capacitaciones)
 await s.ADMIN_A.rpc('cap_abrir_video', { p_tema: T1 })
 const propio = await s.ADMIN_A.rpc('cap_enviar_examen', { p_tema: T1, p_respuestas: { [P[1]]: true, [P[4]]: 'Respuesta del administrador (ficticia)' } })
 comprobar('El administrador también da el examen (el tema es para todos)', propio.data?.estado === 'en_revision', propio.error?.message)
