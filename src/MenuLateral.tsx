@@ -1,4 +1,4 @@
-import { UsersRound, CalendarDays, ChevronDown, ClipboardList, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
+import { UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { type CopiaLocal, leerCopia } from './inspecciones/campo'
 import { type Categoria, agruparPorCategoria } from './inspecciones/categorias'
@@ -147,6 +147,12 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
           {perfil.empresaId && (
             <button type="button" onClick={ir_('/equipo')} {...aqui(ruta[0] === 'equipo')}>
               <UsersRound size={18} aria-hidden="true" /> Equipo de SST
+            </button>
+          )}
+          {/* Documentos (01/12/2026), debajo de Equipo de SST: administradores y gestores. */}
+          {perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '') && (
+            <button type="button" onClick={ir_('/documentos')} {...aqui(ruta[0] === 'documentos')}>
+              <FileText size={18} aria-hidden="true" /> Documentos
             </button>
           )}
         </nav>

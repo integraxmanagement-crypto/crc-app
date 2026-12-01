@@ -1,0 +1,218 @@
+/* Documentos (01/12/2026). Usa los colores de la app (index.css); en su propio archivo para no tocar los estilos generales. */
+.documentos .detalle-cab h1,
+.doc-publico-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.doc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.doc-acciones .btn-sec,
+.doc-acciones .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.doc-engranaje {
+  padding-inline: 0.6rem;
+}
+.doc-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.doc-codigo {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.doc-abrir {
+  text-align: left;
+  font-weight: 600;
+  padding: 0;
+}
+.doc-sub {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+.doc-sub svg {
+  vertical-align: -1px;
+}
+.doc-vence {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.doc-por_vencer {
+  background: var(--aviso-bg);
+  color: var(--aviso-fg);
+}
+.doc-vencido {
+  background: var(--mal-bg);
+  color: var(--mal-fg);
+}
+.doc-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0 0 1rem;
+}
+.doc-datos dt {
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+.doc-datos dd {
+  margin: 0;
+  font-weight: 600;
+}
+.doc-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.doc-botones .btn,
+.doc-botones .btn-sec,
+.doc-botones .btn-peligro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+}
+.doc-confirmar p {
+  margin: 0;
+}
+.doc-form {
+  display: grid;
+  gap: 0.75rem;
+}
+.doc-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.doc-modo {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.doc-modo legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+}
+.doc-modo label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.doc-lista {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.doc-fila {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.doc-fila input {
+  flex: 1;
+  min-width: 0;
+}
+.doc-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.doc-qr {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+.doc-qr img {
+  width: min(260px, 70vw);
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+}
+
+/* Página pública del QR */
+.doc-publico {
+  display: grid;
+  gap: 0.75rem;
+  text-align: left;
+}
+.doc-publico-titulo {
+  font-size: 1.3rem;
+  margin: 0;
+}
+.doc-publico-grupo h2 {
+  font-size: 1rem;
+  margin: 0.5rem 0;
+}
+.doc-publico-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.doc-publico-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.doc-publico-lista .btn-sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.doc-visor {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.doc-visor-paginas {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+.doc-visor-paginas canvas {
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+@media print {
+  .doc-visor {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .doc-filtros,
+  .doc-rejilla,
+  .doc-datos {
+    grid-template-columns: 1fr;
+  }
+}

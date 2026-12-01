@@ -43,6 +43,8 @@ import { elegirSede, useSedeActiva, validarSede } from './sedeActiva'
 import { type Perfil, esAdminDeEmpresa, puede, useSesion } from './sesion'
 import { EquipoSst } from './equipo/EquipoSst'
 import { Capacitaciones } from './capacitaciones/Capacitaciones'
+import { Documentos, veDocumentos } from './documentos/Documentos'
+import { DocumentosPublicos } from './documentos/Publicos'
 import { GestionEpp } from './epp/GestionEpp'
 import { Solicitudes } from './solicitudes/Solicitudes'
 import { Intentos } from './usuarios/Intentos'
@@ -277,6 +279,7 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
     return PantallasFormatos({ empresaId: perfil.empresaId, partes: ruta, rutas, perfil })
   }
   // Conoce al equipo de SST (etapa 4): todas las cuentas de una empresa; el gestor además escribe su propio WhatsApp.
+  if (ruta[0] === 'documentos' && perfil.empresaId && veDocumentos(perfil)) return <Documentos perfil={perfil} online={online} />
   if (ruta[0] === 'equipo' && perfil.empresaId) return <EquipoSst online={online} puedeEditar={['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '')} esGeneral={perfil.rolCodigo === 'admin_empresa'} esGestor={perfil.rolCodigo === 'gestor'} sedes={perfil.sedes} />
   // Solicitudes de cambio del gestor y su respuesta (etapa 2).
   if (ruta[0] === 'solicitudes' && perfil.empresaId && (esAdminDeEmpresa(perfil) || perfil.rolCodigo === 'gestor'))
@@ -317,11 +320,16 @@ export default function App() {
 
   // Textos legales (#/legal/…): se pueden leer en cualquier momento, también antes de ingresar.
   const legal = ruta[0] === 'legal' && esDocumentoLegal(ruta[1]) ? ruta[1] : null
+  // Documentos públicos del QR general (#/qr/<código>, 01/12/2026): se abren sin cuenta, también con la sesión abierta.
+  const qr = ruta[0] === 'qr' && /^[0-9a-f]{64}$/.test(ruta[1] ?? '') ? ruta[1] : null
   const dentroDeLaApp = sesion.fase === 'dentro' && !sesion.perfil.debeCambiarContrasena && sesion.perfil.terminosAceptados
 
   let contenido: ReactNode
   let ancho = false
-  if (legal && !dentroDeLaApp) {
+  if (qr) {
+    contenido = <DocumentosPublicos token={qr} />
+    ancho = true
+  } else if (legal && !dentroDeLaApp) {
     contenido = <PaginaLegal documento={legal} />
     ancho = true
   } else if (sesion.fase === 'cargando') {
