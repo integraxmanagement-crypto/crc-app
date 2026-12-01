@@ -9,7 +9,7 @@
 // y una fila en contrasenas_dadas (sin la contraseña).
 import { MENSAJE_MANTENIMIENTO, candadoListo, claveParaSupabase } from '../_compartido/candado.ts'
 import { generarContrasenaInicial } from '../_compartido/contrasenas.ts'
-import {
+import { topeDePedidos,
   clienteAdmin, clienteComo, esClavePrivada, leerJson, normalizarDocumento, quienLlama, responder,
 } from '../_compartido/http.ts'
 
@@ -62,6 +62,8 @@ Deno.serve(async (req) => {
 
   const llamada = await quienLlama(req)
   if (!llamada) return responder(req, 401, { error: 'Inicia sesión para continuar' })
+  const tope = await topeDePedidos(req, llamada.usuario.id, 'dar-contrasena')
+  if (tope) return tope
 
   // ── Individual ──
   if (typeof d.persona_id === 'string') {

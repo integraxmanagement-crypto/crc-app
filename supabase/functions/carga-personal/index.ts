@@ -7,7 +7,7 @@
 // Sedes (etapa 1 del punto 2): la carga es de una o varias sedes elegidas (deben ser de quien carga); todas las cuentas nuevas reciben esas sedes.
 import { MENSAJE_MANTENIMIENTO, candadoListo, claveParaSupabase } from '../_compartido/candado.ts'
 import { generarContrasenaInicial } from '../_compartido/contrasenas.ts'
-import { clienteAdmin, clienteComo, correoInterno, leerJson, quienLlama, responder } from '../_compartido/http.ts'
+import { topeDePedidos, clienteAdmin, clienteComo, correoInterno, leerJson, quienLlama, responder } from '../_compartido/http.ts'
 import { FILAS_MAXIMAS, type Fila, type Revisada, revisar } from './revision.ts'
 
 const MAXIMO_CUERPO = 400_000 // 300 filas caben con holgura
@@ -22,6 +22,8 @@ Deno.serve(async (req) => {
 
   const llamada = await quienLlama(req)
   if (!llamada) return responder(req, 401, { error: 'Inicia sesión para continuar' })
+  const tope = await topeDePedidos(req, llamada.usuario.id, 'carga-personal')
+  if (tope) return tope
 
   const d = await leerJson(req, MAXIMO_CUERPO)
   if (!d) return responder(req, 400, { error: 'Datos no válidos o demasiado grandes' })

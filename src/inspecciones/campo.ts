@@ -281,7 +281,8 @@ async function enviarUna(item: EnCola) {
       if (error instanceof FunctionsHttpError) {
         const estado = error.context.status as number
         const r = await error.context.json().catch(() => ({}))
-        if (estado === 409 || estado >= 500) throw new Error(r.error ?? 'El servidor no pudo grabarla todavía.')
+        // 429: demasiados pedidos seguidos (tope por hora, 01/12/2026): se reintenta más tarde, como un corte de señal.
+        if (estado === 409 || estado === 429 || estado >= 500) throw new Error(r.error ?? 'El servidor no pudo grabarla todavía.')
         if (estado === 401) return reintentar(item, 'Tu sesión venció: vuelve a ingresar para enviarla.')
         // 403 (por ejemplo, cuenta inhabilitada) o 422 (datos no válidos): no se reintenta sola.
         return marcar({ estado: 'rechazada', error: r.error ?? 'El servidor no la aceptó.', faltan: r.faltan })

@@ -6,7 +6,7 @@
 // Los administradores (general o de sede) solo los crea el dueño de la plataforma.
 import { MENSAJE_MANTENIMIENTO, candadoListo, claveParaSupabase } from '../_compartido/candado.ts'
 import { generarContrasenaInicial } from '../_compartido/contrasenas.ts'
-import {
+import { topeDePedidos,
   clienteAdmin, clienteComo, correoInterno, leerJson, normalizarDocumento, quienLlama, responder,
 } from '../_compartido/http.ts'
 
@@ -23,6 +23,8 @@ Deno.serve(async (req) => {
 
   const llamada = await quienLlama(req)
   if (!llamada) return responder(req, 401, { error: 'Inicia sesión para continuar' })
+  const tope = await topeDePedidos(req, llamada.usuario.id, 'crear-cuenta')
+  if (tope) return tope
 
   const d = await leerJson(req)
   if (!d) return responder(req, 400, { error: 'Datos no válidos' })

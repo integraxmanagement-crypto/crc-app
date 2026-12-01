@@ -3,7 +3,7 @@
 // (con su registro de intentos y su bloqueo de 15 minutos) y recién entonces la entrega queda con conformidad.
 // Es una conformidad con usuario y contraseña, sin firma digital avanzada. No abre sesión en el equipo del gestor.
 import { intentarIngreso, ipDe } from '../_compartido/ingreso.ts'
-import { clienteAdmin, clienteComo, leerJson, normalizarDocumento, quienLlama, responder } from '../_compartido/http.ts'
+import { topeDePedidos, clienteAdmin, clienteComo, leerJson, normalizarDocumento, quienLlama, responder } from '../_compartido/http.ts'
 
 const TIPOS = new Set(['dni', 'ce', 'pas'])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -15,6 +15,8 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return responder(req, 405, { error: 'Método no permitido' })
   const llamada = await quienLlama(req)
   if (!llamada) return responder(req, 401, { error: 'Inicia sesión para continuar' })
+  const tope = await topeDePedidos(req, llamada.usuario.id, 'confirmar-entrega-epp')
+  if (tope) return tope
 
   const d = await leerJson(req)
   const entrega = typeof d?.entrega_id === 'string' ? d.entrega_id : ''

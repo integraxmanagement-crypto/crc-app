@@ -99,6 +99,23 @@ export async function quienLlama(req: Request): Promise<{ usuario: User; token: 
   return { usuario: data.user, token }
 }
 
+/**
+ * Tope de pedidos por persona y función (revisión de seguridad, punto 9; 01/12/2026). Cuenta en la base de datos los usos de
+ * la última hora (public.consumir_cupo, donde están los topes). Devuelve la respuesta «demasiados pedidos» o null si puede seguir.
+ * Si el contador fallara, no se frena el trabajo: queda anotado en los registros del servidor.
+ */
+export async function topeDePedidos(req: Request, personaId: string, accion: string): Promise<Response | null> {
+  const { data, error } = await clienteAdmin().rpc('consumir_cupo', { p_persona: personaId, p_accion: accion })
+  if (error) {
+    console.error('consumir_cupo', accion, error.message)
+    return null
+  }
+  if (data?.permitido) return null
+  return responder(req, 429, {
+    error: `Hiciste demasiados pedidos seguidos (el tope es ${data?.tope} por hora). Espera unos ${data?.minutos} minutos e intenta de nuevo.`,
+  })
+}
+
 /** Lee el cuerpo JSON. Por defecto hasta 10 000 caracteres; la carga de personal permite más (hasta 300 filas). */
 export async function leerJson(req: Request, maximo = 10_000): Promise<Record<string, unknown> | null> {
   try {

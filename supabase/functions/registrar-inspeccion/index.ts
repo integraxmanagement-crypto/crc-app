@@ -3,7 +3,7 @@
 //  · modo «corregir»: corrige una inspección cerrada, solo con señal, con motivo y deja el historial.
 // El resultado, el puntaje y los hallazgos los vuelve a calcular AQUÍ el mismo motor de reglas que usa la app:
 // lo que diga el equipo no cuenta. Quién puede grabar lo decide la base de datos (grabar_inspeccion).
-import { clienteAdmin, leerJson, quienLlama, responder } from '../_compartido/http.ts'
+import { topeDePedidos, clienteAdmin, leerJson, quienLlama, responder } from '../_compartido/http.ts'
 import { type Respuesta, evaluar } from '../_compartido/formatos/motor.ts'
 import type { Receta } from '../_compartido/formatos/receta.ts'
 
@@ -74,6 +74,8 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return responder(req, 405, { error: 'Método no permitido' })
   const llamada = await quienLlama(req)
   if (!llamada) return responder(req, 401, { error: 'Inicia sesión para continuar' })
+  const tope = await topeDePedidos(req, llamada.usuario.id, 'registrar-inspeccion')
+  if (tope) return tope
   const d = await leerJson(req, MAXIMO_CUERPO)
   if (!d) return responder(req, 400, { error: 'Datos no válidos o demasiado grandes' })
   const por = llamada.usuario.id

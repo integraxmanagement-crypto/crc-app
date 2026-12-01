@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 import { MENSAJE_MANTENIMIENTO, candadoListo, claveParaSupabase } from '../_compartido/candado.ts'
 import { validarContrasena } from '../_compartido/contrasenas.ts'
-import {
+import { topeDePedidos,
   CLAVE_PUBLICA, URL_SUPABASE, clienteAdmin, clienteIngreso, correoInterno, leerJson, quienLlama, responder,
 } from '../_compartido/http.ts'
 import { intentarIngreso, ipDe } from '../_compartido/ingreso.ts'
@@ -16,6 +16,8 @@ Deno.serve(async (req) => {
 
   const llamada = await quienLlama(req)
   if (!llamada) return responder(req, 401, { error: 'Inicia sesión para continuar' })
+  const tope = await topeDePedidos(req, llamada.usuario.id, 'cambiar-contrasena')
+  if (tope) return tope
 
   const d = await leerJson(req)
   const actual = typeof d?.contrasena_actual === 'string' ? d.contrasena_actual : ''
