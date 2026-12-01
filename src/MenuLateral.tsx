@@ -138,8 +138,8 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
               <HardHat size={18} aria-hidden="true" /> Gestión de EPPs
             </button>
           )}
-          {/* Capacitaciones (30/11/2026), debajo de Gestión de EPPs. */}
-          {perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '') && (
+          {/* Capacitaciones (30/11/2026), debajo de Gestión de EPPs. La ven todos: cada uno, lo que le corresponde. */}
+          {perfil.empresaId && (
             <button type="button" onClick={ir_('/capacitaciones')} {...aqui(ruta[0] === 'capacitaciones')}>
               <GraduationCap size={18} aria-hidden="true" /> Capacitaciones
             </button>

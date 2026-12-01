@@ -37,7 +37,6 @@ export function Examen({ temaId, perfil, online }: { temaId: string; perfil: Per
   const [confirmar, setConfirmar] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [abriendo, setAbriendo] = useState(false)
-  const gestiona = ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '')
 
   const cargar = useCallback(async () => {
     try {
@@ -97,8 +96,8 @@ export function Examen({ temaId, perfil, online }: { temaId: string; perfil: Per
   }
 
   const volver = (
-    <button className="btn-link" type="button" onClick={() => ir(gestiona ? '/capacitaciones' : '/')}>
-      ← {gestiona ? 'Capacitaciones' : 'Inicio'}
+    <button className="btn-link" type="button" onClick={() => ir('/capacitaciones')}>
+      ← Capacitaciones
     </button>
   )
   if (!online) return <p className="nota">Para dar el examen necesitas señal.</p>

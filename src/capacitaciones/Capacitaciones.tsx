@@ -10,13 +10,14 @@ import { type Tema, cambiarEstado, leerGrupos, listarTemas, textoAlcance } from 
 import { Examen } from './Examen'
 import { FormTema } from './FormTema'
 import { Indicadores } from './Indicadores'
+import { MisCapacitaciones, PorCalificarLista } from './MisCapacitaciones'
 
 /** Rol en Capacitaciones, igual que en la base de datos (app.rol_capacitaciones). */
 export const gestionaCapacitaciones = (p: Perfil) => ['admin_empresa', 'admin_sede', 'gestor'].includes(p.rolCodigo ?? '')
 
 /**
  * Capacitaciones (pedido del dueño, 30/11/2026). Rutas:
- *   #/capacitaciones                    lista de temas (y, en pasos siguientes, indicadores y detalle por trabajador)
+ *   #/capacitaciones                    según el rol: indicadores, por calificar, temas y mis capacitaciones (ver Temas)
  *   #/capacitaciones/tema/nuevo         crear un tema
  *   #/capacitaciones/tema/<id>/editar   editar un tema
  *   #/capacitaciones/tema/<id>          dar el examen (es el enlace que se copia y se envía a cada trabajador)
@@ -35,14 +36,16 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
   const [ocupado, setOcupado] = useState<string | null>(null)
   const general = perfil.rolCodigo === 'admin_empresa'
   const gestiona = gestionaCapacitaciones(perfil)
+  // Usuario gestor: ve los indicadores (sin crear ni editar). Usuario: solo su avance y sus temas (decisión del dueño, 30/11/2026).
+  const veIndicadores = gestiona || perfil.rolCodigo === 'usuario_gestor'
 
   const cargar = useCallback(() => {
-    if (!perfil.empresaId) return
-    Promise.all([leerGrupos(), listarTemas(), leerUnidades(perfil.empresaId)]).then(
+    if (!perfil.empresaId || !veIndicadores) return
+    Promise.all([gestiona ? leerGrupos() : Promise.resolve([]), listarTemas(), leerUnidades(perfil.empresaId)]).then(
       ([, t, u]) => (setTemas(t), setUnidades(u), setError(null)),
       (e) => setError((e as Error).message),
     )
-  }, [perfil.empresaId])
+  }, [perfil.empresaId, veIndicadores, gestiona])
   useEffect(() => {
     if (online) cargar() // eslint-disable-line react-hooks/set-state-in-effect
   }, [online, cargar])
@@ -73,13 +76,23 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
         <h1>
           <GraduationCap size={26} aria-hidden="true" /> Capacitaciones
         </h1>
-        <p>Temas de capacitación con su evaluación. Un tema inactivo no le aparece a nadie; al lanzarlo, le aparece a quienes aplica.</p>
+        <p>
+          {gestiona
+            ? 'Temas de capacitación con su evaluación. Un tema inactivo no le aparece a nadie; al lanzarlo, le aparece a quienes aplica.'
+            : veIndicadores
+              ? 'El avance de las capacitaciones de tus sedes y tus propios temas.'
+              : 'Tu avance y los temas de capacitación que te tocan.'}
+        </p>
       </header>
       {!online ? (
         <p className="nota">Capacitaciones necesita señal.</p>
+      ) : !veIndicadores ? (
+        <MisCapacitaciones conAvance />
       ) : (
         <>
         {temas && <Indicadores perfil={perfil} temas={temas} unidades={unidades} />}
+        {gestiona && <PorCalificarLista yo={perfil.id} onCambio={cargar} />}
+        {gestiona && (
         <Seccion
           titulo="Temas"
           accion={
@@ -154,6 +167,8 @@ function Temas({ perfil, online }: { perfil: Perfil; online: boolean }) {
             </div>
           )}
         </Seccion>
+        )}
+        <MisCapacitaciones conAvance />
         </>
       )}
     </div>

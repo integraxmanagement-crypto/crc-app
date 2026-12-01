@@ -42,7 +42,7 @@ import { ir, useRuta } from './ruta'
 import { elegirSede, useSedeActiva, validarSede } from './sedeActiva'
 import { type Perfil, esAdminDeEmpresa, puede, useSesion } from './sesion'
 import { EquipoSst } from './equipo/EquipoSst'
-import { Capacitaciones, gestionaCapacitaciones } from './capacitaciones/Capacitaciones'
+import { Capacitaciones } from './capacitaciones/Capacitaciones'
 import { GestionEpp } from './epp/GestionEpp'
 import { Solicitudes } from './solicitudes/Solicitudes'
 import { Intentos } from './usuarios/Intentos'
@@ -268,8 +268,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
   // Gestión de EPPs: control de entrega de equipos de protección personal (09/11/2026). La base de datos decide lo que cada uno hace.
   if (ruta[0] === 'epp' && perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? ''))
     return <GestionEpp key="epp" cuenta={perfil.id} empresaId={perfil.empresaId} nombre={perfil.apellidosNombres} cargo={perfil.puesto} esAdmin={esAdminDeEmpresa(perfil)} online={online} />
-  // Capacitaciones (30/11/2026): la gestionan administradores y gestores; el enlace de un examen (#/capacitaciones/tema/<id>) lo abre cualquiera de la empresa.
-  if (ruta[0] === 'capacitaciones' && perfil.empresaId && (gestionaCapacitaciones(perfil) || (ruta[1] === 'tema' && ruta[2] && !ruta[3]))) return <Capacitaciones perfil={perfil} ruta={ruta} online={online} />
+  // Capacitaciones (30/11/2026): la ven todos los de la empresa; cada pantalla decide qué muestra según el rol (la base de datos lo exige igual).
+  if (ruta[0] === 'capacitaciones' && perfil.empresaId) return <Capacitaciones perfil={perfil} ruta={ruta} online={online} />
   if (ruta[0] === 'hallazgos' && perfil.empresaId)
     return <Hallazgos key={ruta[1] ?? 'todos'} empresaId={perfil.empresaId} cuenta={perfil.id} gestiona={esEquipoSso(perfil)} online={online} inspeccionId={ruta[1]} />
   if ((ruta[0] === 'formatos' || ruta[0] === 'activos') && esEquipoSso(perfil) && perfil.empresaId) {

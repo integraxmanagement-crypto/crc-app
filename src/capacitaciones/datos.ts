@@ -187,3 +187,34 @@ export async function numeroDeIntento(temaId: string, personaId: string, enviado
 }
 /** Enlace del examen de un tema, para copiarlo y enviarlo al trabajador. */
 export const enlaceExamen = (temaId: string) => `${window.location.origin}${window.location.pathname}#/capacitaciones/tema/${temaId}`
+
+// ───────────────────────── Mis capacitaciones y calificar (paso 6) ─────────────────────────
+export type MiCapacitacion = {
+  tema_id: string
+  titulo: string
+  grupo: string
+  obligatorio: boolean
+  con_video: boolean
+  nota_minima: number
+  vigencia_meses: number | null
+  estado: EstadoTema
+  nota: number | null
+  intento_id: string | null
+  enviado_en: string | null
+}
+/** Los temas lanzados que me tocan, con mi estado en cada uno. */
+export const misCapacitaciones = () => rpc<MiCapacitacion[]>('cap_mis_capacitaciones', {})
+
+export type PorCalificar = Intento & { tema_id: string; persona_id: string; cap_temas: { titulo: string } | null; personas: { apellidos_nombres: string } | null }
+/** Exámenes con respuestas libres por calificar de las personas que puedo ver (nunca el mío). */
+export const listarPorCalificar = (yo: string) =>
+  leer<PorCalificar[]>(
+    db()
+      .from('cap_intentos')
+      .select('id, tema_id, persona_id, enviado_en, estado, nota, nota_minima, puntaje_obtenido, puntaje_maximo, detalle, preguntas, respuestas, cap_temas(titulo), personas!cap_intentos_persona_id_fkey(apellidos_nombres)')
+      .eq('estado', 'en_revision')
+      .neq('persona_id', yo)
+      .order('enviado_en'),
+  )
+export const calificar = (intento: string, puntajes: Record<string, number>) =>
+  rpc<{ estado: 'aprobado' | 'desaprobado'; nota: number }>('cap_calificar', { p_intento: intento, p_puntajes: puntajes })
