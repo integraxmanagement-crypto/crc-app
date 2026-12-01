@@ -1,5 +1,6 @@
 /**
  * Tema de la plataforma (06/11/2026): «auto» sigue al dispositivo; «claro» y «oscuro» lo fuerzan.
+ * Sin elección guardada vale «claro» (pedido del dueño, 01/12/2026: todo abre en modo claro, en PC y celular).
  * La preferencia se guarda solo en este equipo. El atributo data-theme se pone en <html>; en «auto» no hay atributo
  * y manda la regla prefers-color-scheme del CSS.
  */
@@ -11,9 +12,9 @@ const CLAVE = 'crc-tema'
 export function temaGuardado(): Tema {
   try {
     const v = localStorage.getItem(CLAVE)
-    return v === 'claro' || v === 'oscuro' ? v : 'auto'
+    return v === 'auto' || v === 'oscuro' ? v : 'claro'
   } catch {
-    return 'auto'
+    return 'claro'
   }
 }
 
@@ -31,8 +32,7 @@ export function aplicarTema(t: Tema) {
 
 export function guardarTema(t: Tema) {
   try {
-    if (t === 'auto') localStorage.removeItem(CLAVE)
-    else localStorage.setItem(CLAVE, t)
+    localStorage.setItem(CLAVE, t) // también «auto»: sin nada guardado, la app abre en claro
   } catch {
     /* sin almacenamiento: el tema vale solo hasta cerrar la página */
   }
