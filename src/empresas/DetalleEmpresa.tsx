@@ -2,7 +2,7 @@ import { Esqueleto } from '../Esqueleto'
 import { ArrowLeft, Boxes, ClipboardCheck, ListChecks, Pencil, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { fijarCaducidadAdmin, fijarEquipoSst, leerCaducidadAdmin, leerEquipoSstEmpresa } from '../equipo/datos'
-import { ir, atras } from '../ruta'
+import { ir } from '../ruta'
 import { Administradores } from './Administradores'
 import { Aviso, Dato, Seccion } from './campos'
 import { Contactos } from './Contactos'
@@ -134,8 +134,8 @@ export function DetalleEmpresa({ empresaId, modo }: { empresaId: string; modo: '
   return (
     <div className="detalle">
       {esDueno && (
-        <button className="btn-link volver" type="button" onClick={() => atras('/empresas')}>
-          <ArrowLeft size={18} aria-hidden="true" /> Atrás
+        <button className="btn-link volver" type="button" onClick={() => ir('/empresas')}>
+          <ArrowLeft size={18} aria-hidden="true" /> Empresas
         </button>
       )}
       <header className="detalle-cab">
