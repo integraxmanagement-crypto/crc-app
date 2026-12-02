@@ -44,7 +44,10 @@ export type Administrador = {
   estado: string
   rol: 'admin_empresa' | 'admin_sede'
   puesto: string | null
-  vinculos_sedes: { sedes: { nombre: string } | null }[]
+  puesto_id: string | null
+  unidad_id: string | null
+  fecha_ingreso: string
+  vinculos_sedes: { sede_id: string; sedes: { nombre: string } | null }[]
   personas: { apellidos_nombres: string; tipo_documento: string; numero_documento: string } | null
 }
 
@@ -142,7 +145,7 @@ export async function leerEmpresa(id: string) {
 export async function listarAdministradores(empresaId: string): Promise<Administrador[]> {
   const { data, error } = await db()
     .from('vinculos')
-    .select('id, estado, rol, puesto, vinculos_sedes(sedes(nombre)), personas(apellidos_nombres, tipo_documento, numero_documento)')
+    .select('id, estado, rol, puesto, puesto_id, unidad_id, fecha_ingreso, vinculos_sedes(sede_id, sedes(nombre)), personas(apellidos_nombres, tipo_documento, numero_documento)')
     .eq('empresa_id', empresaId)
     .in('rol', ['admin_empresa', 'admin_sede'])
     .order('creado_en')
@@ -241,6 +244,24 @@ export const trabajadoresParaAdministrador = (empresaId: string) =>
   rpc<TrabajadorParaAdmin[]>('trabajadores_para_administrador', { p_empresa: empresaId })
 export const hacerAdministrador = (vinculoId: string, rol: 'admin_empresa' | 'admin_sede', sedes: string[]) =>
   rpc<null>('hacer_administrador', { p_vinculo: vinculoId, p_rol: rol, p_sedes: rol === 'admin_sede' ? sedes : [] })
+
+// Modificar o eliminar un administrador (pedido del dueño, 02/12/2026). Solo el dueño de la plataforma.
+export type DatosEditarAdmin = {
+  rol: 'admin_empresa' | 'admin_sede'
+  sedes: string[]
+  apellidos_nombres: string
+  fecha_ingreso: string
+  puesto_id: string | null
+  unidad_id: string | null
+}
+export const editarAdministrador = (vinculoId: string, datos: DatosEditarAdmin) =>
+  rpc<null>('editar_administrador', { p_vinculo: vinculoId, p_datos: datos })
+/** Deja de ser administrador: sigue en la empresa como gestor, usuario gestor o usuario, con esas sedes. */
+export const quitarAdministrador = (vinculoId: string, rol: 'gestor' | 'usuario_gestor' | 'usuario', sedes: string[]) =>
+  rpc<null>('quitar_administrador', { p_vinculo: vinculoId, p_rol: rol, p_sedes: sedes })
+/** Cese: deja de entrar a la empresa (se cierran sus sesiones); su historial queda y se puede reactivar. */
+export const cesarAdministrador = (vinculoId: string, fecha: string, motivo: string) =>
+  rpc<null>('cesar_vinculo', { p_vinculo: vinculoId, p_fecha_cese: fecha, p_motivo: motivo })
 
 /** Llama a una función del servidor y traduce su error a lenguaje simple. */
 export async function invocar<T>(nombre: string, cuerpo: Record<string, unknown>): Promise<T> {

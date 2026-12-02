@@ -7,8 +7,9 @@ import { ir } from '../ruta'
 import { sedeActiva } from '../sedeActiva'
 import { TIPOS_DOCUMENTO, type TipoDocumento, normalizarDocumento } from '../sesion'
 import { EnBloque } from './EnBloque'
+import { RolesAdicionales } from './RolesAdicionales'
 import {
-  type ContrasenaDada, type Cuenta, crearRolPropio, codigoRolPropio, darEtiqueta, darFacultad, ETIQUETAS, type EtiquetaPersona, leerEtiquetas, leerRolesPropios, type RolPropio, quitarEtiqueta, ES_ADMIN, FACULTADES, leerFacultades, type Listas, NOMBRE_ROL, quitarFacultad, type Rol, actualizarPersona, asignarSedes, cesarCuenta, confirmarSigue,
+  type ContrasenaDada, type Cuenta, darFacultad, ES_ADMIN, FACULTADES, leerFacultades, type Listas, NOMBRE_ROL, quitarFacultad, type Rol, actualizarPersona, asignarSedes, cesarCuenta, confirmarSigue,
   crearCuenta, darContrasena, leerListas, leerSedesActivas, listarContrasenasDadas, listarCuentas, reactivarCuenta, unidadesAsignables,
 } from './datos'
 
@@ -60,6 +61,8 @@ export function Usuarios({ empresaId, esDueno, miId, sedesPropias, onVolver, rol
   const [filtro, setFiltro] = useState('')
   const [estado, setEstado] = useState<'activo' | 'cesado' | 'todos' | 'por_revisar'>('activo')
   const [abierta, setAbierta] = useState<string | null>(null)
+  // Roles adicionales que el administrador general pone a los administradores y a sí mismo (02/12/2026).
+  const [rolesDe, setRolesDe] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
   const [clave, setClave] = useState<Clave | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -165,6 +168,7 @@ export function Usuarios({ empresaId, esDueno, miId, sedesPropias, onVolver, rol
         {visibles.map((c) => {
           const propia = c.persona_id === miId
           const gestionable = !propia && (esGestor ? c.rol === 'usuario' || c.rol === 'usuario_gestor' : esDueno || !ES_ADMIN.includes(c.rol))
+          const etiquetaAdmin = !esDueno && rolMio === 'admin_empresa' && c.estado === 'activo' && (propia || ES_ADMIN.includes(c.rol))
           return (
             <li key={c.id} className={c.estado === 'activo' ? '' : 'inactiva'}>
               <div>
@@ -184,11 +188,19 @@ export function Usuarios({ empresaId, esDueno, miId, sedesPropias, onVolver, rol
                   {c.estado === 'cesado' && c.motivo_cese ? ` · Motivo: ${c.motivo_cese}` : ''}
                 </small>
                 {abierta === c.id && <PanelCuenta cuenta={c} empresaId={empresaId} esDueno={esDueno} esGestor={esGestor} puedeFacultades={puedeFacultades} listas={listas} sedes={asignables} todasLasSedes={sedes} onCerrar={() => setAbierta(null)} onListo={listo} />}
+                {rolesDe === c.id && <RolesAdicionales vinculoId={c.id} nombre={c.personas?.apellidos_nombres ?? ''} empresaId={empresaId} onVolver={() => setRolesDe(null)} />}
               </div>
               {gestionable && abierta !== c.id && (
                 <span className="lista-acciones">
                   <button className="btn-sec" type="button" onClick={() => { setClave(null); setAbierta(c.id) }}>
                     Gestionar
+                  </button>
+                </span>
+              )}
+              {etiquetaAdmin && rolesDe !== c.id && (
+                <span className="lista-acciones">
+                  <button className="btn-sec" type="button" onClick={() => setRolesDe(c.id)}>
+                    <Tag size={16} aria-hidden="true" /> Roles adicionales
                   </button>
                 </span>
               )}
@@ -470,7 +482,7 @@ function PanelCuenta({
       )}
 
       {accion === 'facultades' && <PanelFacultades cuenta={c} onVolver={() => setAccion('menu')} />}
-      {accion === 'etiquetas' && <PanelEtiquetas cuenta={c} empresaId={empresaId} onVolver={() => setAccion('menu')} />}
+      {accion === 'etiquetas' && <RolesAdicionales vinculoId={c.id} nombre={c.personas?.apellidos_nombres ?? ''} empresaId={empresaId} onVolver={() => setAccion('menu')} />}
 
       {accion === 'clave' && (
         <div className="form">
@@ -555,66 +567,6 @@ function PanelFacultades({ cuenta: c, onVolver }: { cuenta: Cuenta; onVolver: ()
           <span>{f.titulo}<small className="ayuda"> {f.ayuda}</small></span>
         </label>
       ))}
-      <Aviso>{error}</Aviso>
-      <div className="acciones"><button className="btn-link" type="button" onClick={onVolver}>Volver</button></div>
-    </fieldset>
-  )
-}
-
-/**
- * Roles adicionales (miembro de comité de SST, brigadista, monitor de seguridad y los propios de la empresa): son etiquetas
- * informativas y NO dan ningún permiso. Un rol nuevo queda guardado en la lista de la empresa para marcar a otras personas
- * (pedido del dueño, 02/12/2026).
- */
-function PanelEtiquetas({ cuenta: c, empresaId, onVolver }: { cuenta: Cuenta; empresaId: string; onVolver: () => void }) {
-  const [puestas, setPuestas] = useState<EtiquetaPersona[] | null>(null)
-  const [propios, setPropios] = useState<RolPropio[]>([])
-  const [nuevo, setNuevo] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [ocupado, setOcupado] = useState(false)
-  useEffect(() => {
-    void Promise.all([leerEtiquetas(c.id), leerRolesPropios(empresaId)]).then(
-      ([e, r]) => (setPuestas(e), setPropios(r)),
-      (e) => setError((e as Error).message),
-    )
-  }, [c.id, empresaId])
-  async function hacer(accion: () => Promise<unknown>) {
-    setError(null)
-    setOcupado(true)
-    try {
-      await accion()
-      setPuestas(await leerEtiquetas(c.id))
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setOcupado(false)
-    }
-  }
-  const cambiar = (codigo: string, poner: boolean) => hacer(() => (poner ? darEtiqueta(c.id, codigo, null) : quitarEtiqueta(c.id, codigo)))
-  // Rol nuevo: se guarda en la lista de la empresa (si ya existía con ese nombre, se usa ese) y se le marca a esta persona.
-  const agregar = () =>
-    hacer(async () => {
-      const id = await crearRolPropio(empresaId, nuevo)
-      await darEtiqueta(c.id, codigoRolPropio(id), null)
-      setPropios(await leerRolesPropios(empresaId))
-      setNuevo('')
-    })
-  const hay = (codigo: string) => Boolean(puestas?.some((x) => x.etiqueta === codigo))
-  const opciones = [...ETIQUETAS.map((e) => ({ codigo: e.codigo as string, titulo: e.titulo as string })), ...propios.map((r) => ({ codigo: codigoRolPropio(r.id), titulo: r.nombre }))]
-  return (
-    <fieldset className="form sedes-cuenta">
-      <legend>Roles adicionales de {c.personas?.apellidos_nombres}</legend>
-      <p className="nota">Son solo etiquetas para reconocer a la persona. <b>No le dan ningún permiso nuevo.</b></p>
-      {!puestas ? <Esqueleto forma="lista" /> : opciones.map((e) => (
-        <label key={e.codigo} className="check">
-          <input type="checkbox" checked={hay(e.codigo)} disabled={ocupado} onChange={(ev) => void cambiar(e.codigo, ev.target.checked)} />
-          <span>{e.titulo}</span>
-        </label>
-      ))}
-      <div className="fila2">
-        <Campo etiqueta="Rol nuevo (queda guardado para marcar a otras personas)" value={nuevo} maxLength={60} onChange={(ev) => setNuevo(ev.target.value)} placeholder="Ej.: Primeros auxilios" />
-        <button className="btn-sec" type="button" disabled={ocupado || nuevo.trim().length < 3} onClick={() => void agregar()}>Agregar</button>
-      </div>
       <Aviso>{error}</Aviso>
       <div className="acciones"><button className="btn-link" type="button" onClick={onVolver}>Volver</button></div>
     </fieldset>

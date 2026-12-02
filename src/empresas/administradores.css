@@ -46,3 +46,20 @@
   color: var(--ink-2);
   font-size: 0.8rem;
 }
+
+/* Modificar, roles adicionales y eliminar en cada administrador (02/12/2026) */
+.admin-fila {
+  flex: 1;
+  min-width: 0;
+}
+.admin-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.admin-acciones .btn-sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
