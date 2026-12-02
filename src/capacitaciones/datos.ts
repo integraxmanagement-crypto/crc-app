@@ -52,7 +52,7 @@ export type Tema = {
   puntos?: { puntaje: number; opcional: boolean }[]
 }
 
-export const ROL_ADICIONAL: Record<RolAdicional, string> = { miembro_comite: 'Comité de SST', brigadista: 'Brigadistas', monitor_seguridad: 'Monitores de seguridad' }
+export const ROL_ADICIONAL: Record<RolAdicional, string> = { miembro_comite: 'Miembros de comité de SST', brigadista: 'Brigadistas', monitor_seguridad: 'Monitores de seguridad' }
 export const TIPO_PREGUNTA: Record<TipoPregunta, string> = { multiple: 'Opción múltiple', vf: 'Verdadero o falso', unir: 'Unir', libre: 'Respuesta libre' }
 
 async function leer<T>(consulta: PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>): Promise<T> {

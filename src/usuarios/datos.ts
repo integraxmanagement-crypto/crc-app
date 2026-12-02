@@ -230,13 +230,22 @@ export const darFacultad = (vinculo: string, permiso: string) => rpc<void>('dar_
 export const quitarFacultad = (vinculo: string, permiso: string) => rpc<void>('quitar_facultad', { p_vinculo: vinculo, p_permiso: permiso })
 
 // ───── Etapa 4 (04/11/2026): roles adicionales como etiquetas (sin permisos) ─────
+// 02/12/2026: «Miembro de comité de SST» y roles propios guardados en la lista de la empresa (ya no «Otro» escrito por persona).
 export const ETIQUETAS = [
-  { codigo: 'miembro_comite', titulo: 'Miembro del comité' },
+  { codigo: 'miembro_comite', titulo: 'Miembro de comité de SST' },
   { codigo: 'brigadista', titulo: 'Brigadista' },
   { codigo: 'monitor_seguridad', titulo: 'Monitor de seguridad' },
-  { codigo: 'otro', titulo: 'Otro' },
 ] as const
 export type EtiquetaPersona = { etiqueta: string; detalle: string | null }
+/** Rol propio de la empresa; en las etiquetas de una persona se guarda como «r-<id>». */
+export type RolPropio = { id: string; nombre: string }
+export const codigoRolPropio = (id: string) => `r-${id}`
+export async function leerRolesPropios(empresaId: string): Promise<RolPropio[]> {
+  const { data, error } = await db().from('roles_adicionales').select('id, nombre').eq('empresa_id', empresaId).order('nombre')
+  if (error) throw new Error(mensaje(error))
+  return (data ?? []) as RolPropio[]
+}
+export const crearRolPropio = (empresaId: string, nombre: string) => rpc<string>('crear_rol_adicional', { p_empresa: empresaId, p_nombre: nombre })
 export async function leerEtiquetas(vinculo: string): Promise<EtiquetaPersona[]> {
   const { data, error } = await db().from('etiquetas_persona').select('etiqueta, detalle').eq('vinculo_id', vinculo)
   if (error) throw new Error(mensaje(error))

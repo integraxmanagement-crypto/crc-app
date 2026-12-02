@@ -8,7 +8,7 @@ import { sedeActiva } from '../sedeActiva'
 import { TIPOS_DOCUMENTO, type TipoDocumento, normalizarDocumento } from '../sesion'
 import { EnBloque } from './EnBloque'
 import {
-  type ContrasenaDada, type Cuenta, darEtiqueta, darFacultad, ETIQUETAS, type EtiquetaPersona, leerEtiquetas, quitarEtiqueta, ES_ADMIN, FACULTADES, leerFacultades, type Listas, NOMBRE_ROL, quitarFacultad, type Rol, actualizarPersona, asignarSedes, cesarCuenta, confirmarSigue,
+  type ContrasenaDada, type Cuenta, crearRolPropio, codigoRolPropio, darEtiqueta, darFacultad, ETIQUETAS, type EtiquetaPersona, leerEtiquetas, leerRolesPropios, type RolPropio, quitarEtiqueta, ES_ADMIN, FACULTADES, leerFacultades, type Listas, NOMBRE_ROL, quitarFacultad, type Rol, actualizarPersona, asignarSedes, cesarCuenta, confirmarSigue,
   crearCuenta, darContrasena, leerListas, leerSedesActivas, listarContrasenasDadas, listarCuentas, reactivarCuenta, unidadesAsignables,
 } from './datos'
 
@@ -183,7 +183,7 @@ export function Usuarios({ empresaId, esDueno, miId, sedesPropias, onVolver, rol
                   {sedes.length > 1 && (c.vinculos_sedes.length ? ` · ${c.vinculos_sedes.map((x) => nombreSede(x.sede_id)).filter(Boolean).join(', ')}` : ' · todas las sedes')}
                   {c.estado === 'cesado' && c.motivo_cese ? ` · Motivo: ${c.motivo_cese}` : ''}
                 </small>
-                {abierta === c.id && <PanelCuenta cuenta={c} esDueno={esDueno} esGestor={esGestor} puedeFacultades={puedeFacultades} listas={listas} sedes={asignables} todasLasSedes={sedes} onCerrar={() => setAbierta(null)} onListo={listo} />}
+                {abierta === c.id && <PanelCuenta cuenta={c} empresaId={empresaId} esDueno={esDueno} esGestor={esGestor} puedeFacultades={puedeFacultades} listas={listas} sedes={asignables} todasLasSedes={sedes} onCerrar={() => setAbierta(null)} onListo={listo} />}
               </div>
               {gestionable && abierta !== c.id && (
                 <span className="lista-acciones">
@@ -321,8 +321,8 @@ function NuevaCuenta({
 
 /** Acciones sobre una cuenta: corregir datos, contraseña nueva, cesar o reactivar. */
 function PanelCuenta({
-  cuenta: c, esDueno, esGestor, puedeFacultades, listas, sedes, todasLasSedes, onCerrar, onListo,
-}: { cuenta: Cuenta; esDueno: boolean; esGestor: boolean; puedeFacultades: boolean; listas: Listas; sedes: SedeLista[]; todasLasSedes: SedeLista[]; onCerrar: () => void; onListo: (c?: Clave) => void }) {
+  cuenta: c, empresaId, esDueno, esGestor, puedeFacultades, listas, sedes, todasLasSedes, onCerrar, onListo,
+}: { cuenta: Cuenta; empresaId: string; esDueno: boolean; esGestor: boolean; puedeFacultades: boolean; listas: Listas; sedes: SedeLista[]; todasLasSedes: SedeLista[]; onCerrar: () => void; onListo: (c?: Clave) => void }) {
   const [accion, setAccion] = useState<'menu' | 'corregir' | 'clave' | 'cesar' | 'facultades' | 'etiquetas'>('menu')
   const [nombres, setNombres] = useState(c.personas?.apellidos_nombres ?? '')
   const [ingreso, setIngreso] = useState(c.fecha_ingreso)
@@ -470,7 +470,7 @@ function PanelCuenta({
       )}
 
       {accion === 'facultades' && <PanelFacultades cuenta={c} onVolver={() => setAccion('menu')} />}
-      {accion === 'etiquetas' && <PanelEtiquetas cuenta={c} onVolver={() => setAccion('menu')} />}
+      {accion === 'etiquetas' && <PanelEtiquetas cuenta={c} empresaId={empresaId} onVolver={() => setAccion('menu')} />}
 
       {accion === 'clave' && (
         <div className="form">
@@ -561,54 +561,60 @@ function PanelFacultades({ cuenta: c, onVolver }: { cuenta: Cuenta; onVolver: ()
   )
 }
 
-/** Roles adicionales (miembro del comité, brigadista, monitor de seguridad u otro): son etiquetas informativas y NO dan ningún permiso. */
-function PanelEtiquetas({ cuenta: c, onVolver }: { cuenta: Cuenta; onVolver: () => void }) {
+/**
+ * Roles adicionales (miembro de comité de SST, brigadista, monitor de seguridad y los propios de la empresa): son etiquetas
+ * informativas y NO dan ningún permiso. Un rol nuevo queda guardado en la lista de la empresa para marcar a otras personas
+ * (pedido del dueño, 02/12/2026).
+ */
+function PanelEtiquetas({ cuenta: c, empresaId, onVolver }: { cuenta: Cuenta; empresaId: string; onVolver: () => void }) {
   const [puestas, setPuestas] = useState<EtiquetaPersona[] | null>(null)
-  const [otro, setOtro] = useState('')
+  const [propios, setPropios] = useState<RolPropio[]>([])
+  const [nuevo, setNuevo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   useEffect(() => {
-    void leerEtiquetas(c.id).then(setPuestas, (e) => setError((e as Error).message))
-  }, [c.id])
-  async function cambiar(codigo: string, poner: boolean) {
+    void Promise.all([leerEtiquetas(c.id), leerRolesPropios(empresaId)]).then(
+      ([e, r]) => (setPuestas(e), setPropios(r)),
+      (e) => setError((e as Error).message),
+    )
+  }, [c.id, empresaId])
+  async function hacer(accion: () => Promise<unknown>) {
     setError(null)
     setOcupado(true)
     try {
-      if (poner) await darEtiqueta(c.id, codigo, codigo === 'otro' ? otro.trim() : null)
-      else await quitarEtiqueta(c.id, codigo)
+      await accion()
       setPuestas(await leerEtiquetas(c.id))
-      if (codigo === 'otro') setOtro('')
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setOcupado(false)
     }
   }
-  const hay = (codigo: string) => puestas?.find((x) => x.etiqueta === codigo)
+  const cambiar = (codigo: string, poner: boolean) => hacer(() => (poner ? darEtiqueta(c.id, codigo, null) : quitarEtiqueta(c.id, codigo)))
+  // Rol nuevo: se guarda en la lista de la empresa (si ya existía con ese nombre, se usa ese) y se le marca a esta persona.
+  const agregar = () =>
+    hacer(async () => {
+      const id = await crearRolPropio(empresaId, nuevo)
+      await darEtiqueta(c.id, codigoRolPropio(id), null)
+      setPropios(await leerRolesPropios(empresaId))
+      setNuevo('')
+    })
+  const hay = (codigo: string) => Boolean(puestas?.some((x) => x.etiqueta === codigo))
+  const opciones = [...ETIQUETAS.map((e) => ({ codigo: e.codigo as string, titulo: e.titulo as string })), ...propios.map((r) => ({ codigo: codigoRolPropio(r.id), titulo: r.nombre }))]
   return (
     <fieldset className="form sedes-cuenta">
       <legend>Roles adicionales de {c.personas?.apellidos_nombres}</legend>
       <p className="nota">Son solo etiquetas para reconocer a la persona. <b>No le dan ningún permiso nuevo.</b></p>
-      {!puestas ? <Esqueleto forma="lista" /> : ETIQUETAS.map((e) => e.codigo !== 'otro' ? (
+      {!puestas ? <Esqueleto forma="lista" /> : opciones.map((e) => (
         <label key={e.codigo} className="check">
-          <input type="checkbox" checked={!!hay(e.codigo)} disabled={ocupado} onChange={(ev) => void cambiar(e.codigo, ev.target.checked)} />
+          <input type="checkbox" checked={hay(e.codigo)} disabled={ocupado} onChange={(ev) => void cambiar(e.codigo, ev.target.checked)} />
           <span>{e.titulo}</span>
         </label>
-      ) : (
-        <div key={e.codigo}>
-          {hay('otro') ? (
-            <label className="check">
-              <input type="checkbox" checked disabled={ocupado} onChange={() => void cambiar('otro', false)} />
-              <span>Otro: {hay('otro')?.detalle}</span>
-            </label>
-          ) : (
-            <div className="fila2">
-              <Campo etiqueta="Otro (escribe cuál)" value={otro} maxLength={60} onChange={(ev) => setOtro(ev.target.value)} placeholder="Ej.: primeros auxilios" />
-              <button className="btn-sec" type="button" disabled={ocupado || otro.trim().length < 3} onClick={() => void cambiar('otro', true)}>Agregar</button>
-            </div>
-          )}
-        </div>
       ))}
+      <div className="fila2">
+        <Campo etiqueta="Rol nuevo (queda guardado para marcar a otras personas)" value={nuevo} maxLength={60} onChange={(ev) => setNuevo(ev.target.value)} placeholder="Ej.: Primeros auxilios" />
+        <button className="btn-sec" type="button" disabled={ocupado || nuevo.trim().length < 3} onClick={() => void agregar()}>Agregar</button>
+      </div>
       <Aviso>{error}</Aviso>
       <div className="acciones"><button className="btn-link" type="button" onClick={onVolver}>Volver</button></div>
     </fieldset>
