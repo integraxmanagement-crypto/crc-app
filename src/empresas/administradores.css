@@ -1,0 +1,48 @@
+/* Elegir un trabajador existente como administrador (02/12/2026). Usa los colores de la app (index.css). */
+.admin-elegir {
+  display: grid;
+  gap: 0.5rem;
+}
+.admin-buscar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.admin-buscar svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.admin-buscar input {
+  flex: 1;
+  min-width: 0;
+}
+.admin-candidatos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+.admin-candidatos label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.admin-candidatos label.elegido {
+  border-color: var(--teal);
+  background: var(--ok-bg);
+}
+.admin-candidatos input {
+  margin-top: 0.2rem;
+}
+.admin-candidatos small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}

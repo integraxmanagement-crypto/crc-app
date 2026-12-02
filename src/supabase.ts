@@ -34,6 +34,7 @@ const SOLO_LECTURA = new Set([
   'personas_de_mi_empresa',
   'personas_de_sede',
   'preparar_condiciones',
+  'trabajadores_para_administrador',
   'uso_almacenamiento',
 ])
 

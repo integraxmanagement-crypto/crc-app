@@ -1,16 +1,22 @@
 import { Esqueleto } from '../Esqueleto'
-import { UserPlus } from 'lucide-react'
-import { type FormEvent, useEffect, useState } from 'react'
+import { Search, UserCheck, UserPlus } from 'lucide-react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { TIPOS_DOCUMENTO, type TipoDocumento, normalizarDocumento } from '../sesion'
 import { type Listas, leerListas, unidadesAsignables } from '../usuarios/datos'
 import { Aviso, Campo, ClaveUnica, Seccion, SelectorLista } from './campos'
-import { type Administrador, type Sede, crearAdministrador, listarAdministradores } from './datos'
+import {
+  type Administrador, type Sede, type TrabajadorParaAdmin, crearAdministrador, hacerAdministrador, listarAdministradores, trabajadoresParaAdministrador,
+} from './datos'
+import './administradores.css'
 
 const hoy = () => new Date().toLocaleDateString('en-CA')
+const NOMBRE_ROL: Record<string, string> = { gestor: 'Gestor', usuario_gestor: 'Usuario gestor', usuario: 'Usuario' }
 
 /**
  * Administradores de la empresa: el general (ve todas las sedes) y los de cada sede. Solo el dueño de la plataforma los crea
  * (con la función crear-cuenta de la 3.1); al de sede se le eligen las sedes que administra.
+ * Desde el 02/12/2026 también se puede elegir a un trabajador activo de la empresa (subido por Excel o creado a mano):
+ * pasa a administrador y conserva su cuenta, su contraseña y su historial, sin crear otra persona.
  */
 export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: string; puedeCrear: boolean; sedes: Sede[] }) {
   const [lista, setLista] = useState<Administrador[] | null>(null)
@@ -26,8 +32,13 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
   const [unidadId, setUnidadId] = useState('')
   const [listas, setListas] = useState<Listas>({ puestos: [], unidades: [] })
   const [error, setError] = useState<string | null>(null)
-  const [resultado, setResultado] = useState<{ nombre: string; clave?: string } | null>(null)
+  const [resultado, setResultado] = useState<{ nombre: string; clave?: string; ascendido?: boolean } | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  // Origen: un trabajador que ya está en la empresa o una persona nueva.
+  const [origen, setOrigen] = useState<'existente' | 'nueva'>('existente')
+  const [trabajadores, setTrabajadores] = useState<TrabajadorParaAdmin[] | null>(null)
+  const [buscar, setBuscar] = useState('')
+  const [elegido, setElegido] = useState<TrabajadorParaAdmin | null>(null)
 
   const [vuelta, setVuelta] = useState(0)
   const cargar = () => setVuelta((v) => v + 1)
@@ -37,6 +48,52 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
   }, [empresaId, vuelta])
 
   const tipoDoc = TIPOS_DOCUMENTO.find((t) => t.codigo === tipo)!
+
+  // Al abrir el formulario se leen los trabajadores activos que todavía no son administradores.
+  useEffect(() => {
+    if (!abierto || !puedeCrear) return
+    trabajadoresParaAdministrador(empresaId).then(
+      (t) => {
+        setTrabajadores(t)
+        if (!t.length) setOrigen('nueva')
+      },
+      () => setTrabajadores([]),
+    )
+  }, [abierto, puedeCrear, empresaId, vuelta])
+
+  const coincidencias = useMemo(() => {
+    const t = buscar.trim().toLowerCase()
+    const lista = trabajadores ?? []
+    return (t ? lista.filter((x) => `${x.apellidos_nombres} ${x.numero_documento}`.toLowerCase().includes(t)) : lista).slice(0, 50)
+  }, [trabajadores, buscar])
+
+  function elegir(t: TrabajadorParaAdmin) {
+    setElegido(t)
+    setError(null)
+    // Si será de sede, se proponen las sedes que ya tiene (se pueden cambiar).
+    setSedeIds(t.sedes.filter((id) => activas.some((s) => s.id === id)))
+  }
+
+  async function ascender(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!elegido) return setError('Elige al trabajador que será administrador.')
+    if (rol === 'admin_sede' && !sedeIds.length) return setError('Elige al menos una sede que administrará.')
+    setOcupado(true)
+    try {
+      await hacerAdministrador(elegido.vinculo_id, rol, sedeIds)
+      setResultado({ nombre: elegido.apellidos_nombres, ascendido: true })
+      setAbierto(false)
+      setElegido(null)
+      setBuscar('')
+      setSedeIds([])
+      cargar()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
 
   async function crear(e: FormEvent) {
     e.preventDefault()
@@ -72,7 +129,7 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
       titulo="Administradores de la empresa"
       accion={
         puedeCrear && !abierto ? (
-          <button className="btn-sec" type="button" onClick={() => { setResultado(null); setError(null); setAbierto(true) }}>
+          <button className="btn-sec" type="button" onClick={() => { setResultado(null); setError(null); setElegido(null); setBuscar(''); setOrigen('existente'); setAbierto(true) }}>
             <UserPlus size={18} aria-hidden="true" /> Crear administrador
           </button>
         ) : null
@@ -102,7 +159,11 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
       )}
 
       {resultado &&
-        (resultado.clave ? (
+        (resultado.ascendido ? (
+          <p className="aviso-ok" role="status">
+            <b>{resultado.nombre}</b> ahora es administrador de la empresa. Sigue entrando con su misma cuenta y su contraseña de siempre.
+          </p>
+        ) : resultado.clave ? (
           <ClaveUnica
             clave={resultado.clave}
             onOcultar={() => setResultado(null)}
@@ -119,7 +180,17 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
         ))}
 
       {abierto && (
-        <form className="form subform" onSubmit={crear} noValidate>
+        <form className="form subform" onSubmit={origen === 'existente' ? ascender : crear} noValidate>
+        <fieldset className="field">
+          <legend>¿Quién será administrador?</legend>
+          <label className="check-linea">
+            <input type="radio" name="origen" checked={origen === 'existente'} disabled={trabajadores !== null && !trabajadores.length} onChange={() => (setOrigen('existente'), setError(null))} />{' '}
+            Un trabajador que ya está en la empresa{trabajadores !== null && !trabajadores.length ? ' (la empresa todavía no tiene trabajadores)' : ''}
+          </label>
+          <label className="check-linea">
+            <input type="radio" name="origen" checked={origen === 'nueva'} onChange={() => (setOrigen('nueva'), setError(null))} /> Una persona nueva (se le crea su cuenta)
+          </label>
+        </fieldset>
         <label className="field">
           <span>Tipo de administrador</span>
           <select value={rol} onChange={(e) => setRol(e.target.value as 'admin_empresa' | 'admin_sede')}>
@@ -137,6 +208,43 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
             ))}
           </fieldset>
         )}
+        {origen === 'existente' ? (
+          <div className="admin-elegir">
+            <label className="field">
+              <span>Buscar trabajador</span>
+              <span className="admin-buscar">
+                <Search size={16} aria-hidden="true" />
+                <input type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Apellidos, nombres o número de documento" autoComplete="off" />
+              </span>
+            </label>
+            {trabajadores === null ? (
+              <Esqueleto forma="lista" filas={3} />
+            ) : !coincidencias.length ? (
+              <p className="nota">Ningún trabajador activo coincide con la búsqueda.</p>
+            ) : (
+              <ul className="admin-candidatos" role="radiogroup" aria-label="Trabajadores de la empresa">
+                {coincidencias.map((t) => (
+                  <li key={t.vinculo_id}>
+                    <label className={elegido?.vinculo_id === t.vinculo_id ? 'elegido' : ''}>
+                      <input type="radio" name="trabajador" checked={elegido?.vinculo_id === t.vinculo_id} onChange={() => elegir(t)} />
+                      <span>
+                        <b>{t.apellidos_nombres}</b>
+                        <small>
+                          {t.tipo_documento.toUpperCase()} {t.numero_documento} · {NOMBRE_ROL[t.rol] ?? t.rol}
+                          {t.puesto ? ` · ${t.puesto}` : ''}
+                        </small>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {trabajadores && trabajadores.length > coincidencias.length && !buscar.trim() && (
+              <small className="ayuda">Se muestran los primeros 50; escribe para buscar a los demás.</small>
+            )}
+          </div>
+        ) : (
+          <>
           <div className="fila2">
             <label className="field">
               <span>Tipo de documento</span>
@@ -164,11 +272,19 @@ export function Administradores({ empresaId, puedeCrear, sedes }: { empresaId: s
             <SelectorLista etiqueta="Puesto" items={listas.puestos} valor={puestoId} onCambio={setPuestoId} />
             <SelectorLista etiqueta="Área o subárea" items={unidadesAsignables(listas.unidades)} valor={unidadId} onCambio={setUnidadId} />
           </div>
+          </>
+        )}
           <Aviso>{error}</Aviso>
           <div className="acciones">
-            <button className="btn" type="submit" disabled={ocupado}>
-              <UserPlus size={20} aria-hidden="true" /> {ocupado ? 'Creando…' : 'Crear cuenta'}
-            </button>
+            {origen === 'existente' ? (
+              <button className="btn" type="submit" disabled={ocupado || !elegido}>
+                <UserCheck size={20} aria-hidden="true" /> {ocupado ? 'Guardando…' : 'Hacer administrador'}
+              </button>
+            ) : (
+              <button className="btn" type="submit" disabled={ocupado}>
+                <UserPlus size={20} aria-hidden="true" /> {ocupado ? 'Creando…' : 'Crear cuenta'}
+              </button>
+            )}
             <button className="btn-link" type="button" onClick={() => setAbierto(false)}>
               Cancelar
             </button>

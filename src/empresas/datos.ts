@@ -227,6 +227,21 @@ export type DatosAdministrador = {
 export const crearAdministrador = (empresaId: string, datos: DatosAdministrador, rol: 'admin_empresa' | 'admin_sede' = 'admin_empresa', sedes: string[] = []) =>
   invocar<{ cuenta_nueva: boolean; contrasena_inicial?: string }>('crear-cuenta', { ...datos, empresa_id: empresaId, rol, ...(rol === 'admin_sede' ? { sedes } : {}) })
 
+// Administrador a partir de un trabajador activo de la misma empresa (pedido del dueño, 02/12/2026). Solo el dueño de la plataforma.
+export type TrabajadorParaAdmin = {
+  vinculo_id: string
+  apellidos_nombres: string
+  tipo_documento: string
+  numero_documento: string
+  rol: string
+  puesto: string | null
+  sedes: string[]
+}
+export const trabajadoresParaAdministrador = (empresaId: string) =>
+  rpc<TrabajadorParaAdmin[]>('trabajadores_para_administrador', { p_empresa: empresaId })
+export const hacerAdministrador = (vinculoId: string, rol: 'admin_empresa' | 'admin_sede', sedes: string[]) =>
+  rpc<null>('hacer_administrador', { p_vinculo: vinculoId, p_rol: rol, p_sedes: rol === 'admin_sede' ? sedes : [] })
+
 /** Llama a una función del servidor y traduce su error a lenguaje simple. */
 export async function invocar<T>(nombre: string, cuerpo: Record<string, unknown>): Promise<T> {
   const { data, error } = await db().functions.invoke(nombre, { body: cuerpo })
