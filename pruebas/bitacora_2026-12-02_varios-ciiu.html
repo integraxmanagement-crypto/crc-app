@@ -1,0 +1,9 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Varios CIIU por empresa</title></head><body>
+<h1>Varios CIIU por empresa (alta de Negusa)</h1>
+<p>Fecha: 2026-12-02 · Rama: <code>claude/changes</code> · Estado: hecho en código, <b>migración sin aplicar</b>.</p>
+<ul>
+<li>Migración <code>20261202150000_empresas_varios_ciiu.sql</code>: tabla <code>empresas_ciiu</code> (hasta 10 códigos, el primero es el principal y sigue en <code>empresas.ciiu_codigo</code>); <code>crear_empresa</code> y <code>actualizar_empresa</code> aceptan <code>ciiu_codigos</code>.</li>
+<li>Pantallas: buscador con varios códigos en la ficha y lista de CIIU en el detalle.</li>
+<li>Migración <code>20261202151000</code>: agrega el CIIU 52391 (Negusa) al catálogo con la descripción dada por el dueño.</li>
+<li><b>Esta tarea cambió tablas que usan los módulos de contratistas y medio ambiente</b> (<code>empresas</code>); el dueño decide si hay que actualizar el esquema.</li>
+</ul></body></html>

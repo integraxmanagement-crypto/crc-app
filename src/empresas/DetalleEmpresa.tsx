@@ -2,7 +2,7 @@ import { Esqueleto } from '../Esqueleto'
 import { ArrowLeft, Boxes, ClipboardCheck, ListChecks, Pencil, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { fijarCaducidadAdmin, fijarEquipoSst, leerCaducidadAdmin, leerEquipoSstEmpresa } from '../equipo/datos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { Administradores } from './Administradores'
 import { Aviso, Dato, Seccion } from './campos'
 import { Contactos } from './Contactos'
@@ -134,8 +134,8 @@ export function DetalleEmpresa({ empresaId, modo }: { empresaId: string; modo: '
   return (
     <div className="detalle">
       {esDueno && (
-        <button className="btn-link volver" type="button" onClick={() => ir('/empresas')}>
-          <ArrowLeft size={18} aria-hidden="true" /> Empresas
+        <button className="btn-link volver" type="button" onClick={() => atras('/empresas')}>
+          <ArrowLeft size={18} aria-hidden="true" /> Atrás
         </button>
       )}
       <header className="detalle-cab">
@@ -169,7 +169,10 @@ export function DetalleEmpresa({ empresaId, modo }: { empresaId: string; modo: '
             etiqueta="Domicilio legal"
             valor={empresa.domicilio_direccion && `${empresa.domicilio_direccion} · ${empresa.domicilio_distrito}, ${empresa.domicilio_provincia}, ${empresa.domicilio_departamento}`}
           />
-          <Dato etiqueta="CIIU" valor={empresa.ciiu_codigo && `${empresa.ciiu_codigo} · ${empresa.catalogo_ciiu?.descripcion ?? ''}`} />
+          <Dato
+            etiqueta={empresa.empresas_ciiu.length > 1 ? 'CIIU (el primero es el principal)' : 'CIIU'}
+            valor={empresa.empresas_ciiu.length ? empresa.empresas_ciiu.map((c) => `${c.ciiu_codigo} · ${c.catalogo_ciiu?.descripcion ?? ''}`).join(' / ') : null}
+          />
           <Dato etiqueta="Actividad (para formatos)" valor={empresa.actividad_texto} />
         </dl>
         {!esDueno && <p className="nota">Para cambiar estos datos o las sedes, escribe a Integrax.</p>}

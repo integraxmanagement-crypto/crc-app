@@ -22,7 +22,7 @@ export type Empresa = {
   trabajadores_modo: 'automatico' | 'manual'
   trabajadores_manual: number | null
   actualizado_en: string
-  catalogo_ciiu: { descripcion: string } | null
+  empresas_ciiu: { ciiu_codigo: string; orden: number; catalogo_ciiu: { descripcion: string } | null }[]
 }
 
 export type Sede = {
@@ -64,7 +64,7 @@ export type Ficha = Pick<
   | 'actividad_texto'
   | 'plan'
   | 'es_prueba'
->
+> & { ciiu_codigos: string[] }
 
 export type DatosSede = Omit<Sede, 'id' | 'activa'>
 
@@ -104,12 +104,17 @@ export function rucValido(ruc: string): boolean {
 }
 
 // ───── Lectura ─────
-const CAMPOS_EMPRESA = '*, catalogo_ciiu(descripcion)'
+const CAMPOS_EMPRESA = '*, empresas_ciiu(ciiu_codigo, orden, catalogo_ciiu(descripcion))'
+
+/** Las actividades CIIU de la empresa, la principal primero. */
+function ordenarCiiu(e: Empresa): Empresa {
+  return { ...e, empresas_ciiu: [...(e.empresas_ciiu ?? [])].sort((a, b) => a.orden - b.orden) }
+}
 
 export async function listarEmpresas(): Promise<Empresa[]> {
   const { data, error } = await conLimite(db().from('empresas').select(CAMPOS_EMPRESA).order('razon_social'))
   if (error) throw new Error(mensaje(error))
-  return data as Empresa[]
+  return (data as Empresa[]).map(ordenarCiiu)
 }
 
 /** Si la base de datos no responde a tiempo, se avisa en vez de quedarse cargando para siempre. */
@@ -130,7 +135,7 @@ export async function leerEmpresa(id: string) {
   if (error) throw new Error(mensaje(error))
   const porTipo: Contactos = {}
   for (const c of contactos.data ?? []) porTipo[c.tipo as TipoContacto] = { nombre: c.nombre, telefono: c.telefono, correo: c.correo }
-  return { empresa: empresa.data as Empresa | null, sedes: (sedes.data ?? []) as Sede[], contactos: porTipo }
+  return { empresa: empresa.data ? ordenarCiiu(empresa.data as Empresa) : null, sedes: (sedes.data ?? []) as Sede[], contactos: porTipo }
 }
 
 /** Administradores de la empresa (solo los ve quien tiene permiso: el dueño o el propio administrador). */

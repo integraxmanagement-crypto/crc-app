@@ -2,7 +2,7 @@ import { Save } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { BuscadorCiiu } from './BuscadorCiiu'
 import { Aviso, Campo } from './campos'
-import { type DatosSede, type Empresa, type Ficha, rucValido } from './datos'
+import { type Ciiu, type DatosSede, type Empresa, type Ficha, rucValido } from './datos'
 
 const vacia: Ficha = {
   ruc: '',
@@ -13,6 +13,7 @@ const vacia: Ficha = {
   domicilio_provincia: '',
   domicilio_departamento: '',
   ciiu_codigo: null,
+  ciiu_codigos: [],
   actividad_texto: '',
   plan: 'gratuito',
   es_prueba: true, // crc-dev es solo de prueba; el entorno de la empresa piloto será otro
@@ -33,7 +34,7 @@ export function FormFicha({
 }) {
   const creando = !inicial
   const [f, setF] = useState<Ficha>(() => (inicial ? { ...vacia, ...pick(inicial) } : vacia))
-  const [ciiuDesc, setCiiuDesc] = useState(inicial?.catalogo_ciiu?.descripcion ?? null)
+  const [ciius, setCiius] = useState<Ciiu[]>(() => (inicial?.empresas_ciiu ?? []).map((c) => ({ codigo: c.ciiu_codigo, descripcion: c.catalogo_ciiu?.descripcion ?? '' })))
   const [copiarDomicilio, setCopiarDomicilio] = useState(true)
   const [sede, setSede] = useState<DatosSede>({ nombre: 'Sede principal', direccion: '', distrito: '', provincia: '', departamento: '' })
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +48,7 @@ export function FormFicha({
     e.preventDefault()
     setError(null)
     if (!rucOk) return setError('El RUC no es válido: deben ser 11 dígitos, empezar con 10, 15, 16, 17 o 20 y el último dígito debe cuadrar.')
-    if (!f.ciiu_codigo) return setError('Elige la actividad económica del catálogo CIIU.')
+    if (!ciius.length) return setError('Elige al menos una actividad económica del catálogo CIIU.')
     if (f.es_prueba && !/ficticia/i.test(f.razon_social)) return setError('Una empresa de prueba debe llevar la palabra «Ficticia» en la razón social.')
     const primeraSede = creando
       ? copiarDomicilio
@@ -56,7 +57,7 @@ export function FormFicha({
       : null
     setGuardando(true)
     try {
-      await onGuardar(f, primeraSede)
+      await onGuardar({ ...f, ciiu_codigo: ciius[0].codigo, ciiu_codigos: ciius.map((c) => c.codigo) }, primeraSede)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -97,12 +98,12 @@ export function FormFicha({
       <fieldset>
         <legend>Actividad económica</legend>
         <BuscadorCiiu
-          valor={f.ciiu_codigo}
-          descripcion={ciiuDesc}
-          onElegir={(c) => {
-            setCiiuDesc(c.descripcion)
-            setF((x) => ({ ...x, ciiu_codigo: c.codigo, actividad_texto: x.actividad_texto || c.descripcion }))
+          elegidos={ciius}
+          onAgregar={(c) => {
+            setCiius((l) => (l.some((x) => x.codigo === c.codigo) ? l : [...l, c]))
+            setF((x) => ({ ...x, actividad_texto: x.actividad_texto || c.descripcion }))
           }}
+          onQuitar={(codigo) => setCiius((l) => l.filter((x) => x.codigo !== codigo))}
         />
         <Campo
           etiqueta="Texto de la actividad para los formatos"
@@ -173,6 +174,7 @@ function pick(e: Empresa): Ficha {
     domicilio_provincia: e.domicilio_provincia ?? '',
     domicilio_departamento: e.domicilio_departamento ?? '',
     ciiu_codigo: e.ciiu_codigo,
+    ciiu_codigos: (e.empresas_ciiu ?? []).map((c) => c.ciiu_codigo),
     actividad_texto: e.actividad_texto ?? '',
     plan: e.plan,
     es_prueba: e.es_prueba,
