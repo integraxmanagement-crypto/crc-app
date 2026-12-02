@@ -21,9 +21,9 @@ export default defineConfig({
       // Íconos de instalación (tarea 2.1b): PNG preparados desde el logo oficial, en public/, sin modificarlos.
       manifest: {
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon-192.png?v=crc', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png?v=crc', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-maskable-512.png?v=crc', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         name: 'CRC · Centinel Risk Control',
         short_name: 'CRC',
