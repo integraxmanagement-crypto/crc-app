@@ -376,6 +376,11 @@ export default function App() {
     <main className="screen" data-fase={sesion.fase}>
       <header className="sign">
         <Logo animado fondo="oscuro" className="logo-ingreso" />
+        <h1 className="brand">
+          <span className="brand-1">Centinel</span> <span className="brand-2">
+            Risk <span>Control</span>
+          </span>
+        </h1>
       </header>
 
       <section className={ancho ? 'panel panel-legal' : 'panel'}>

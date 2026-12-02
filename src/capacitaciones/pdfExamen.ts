@@ -107,7 +107,7 @@ export async function descargarPdfExamen(d: DatosPdf) {
   color([216, 199, 180])
   texto(d.empresa ? `${d.empresa.razon_social}${d.empresa.ruc ? ` · RUC ${d.empresa.ruc}` : ''}` : '', xTitulo, 20.5)
   pdf.setFontSize(8)
-  texto('Zenda.ia', W - M, 25, { align: 'right' })
+  texto('CRC · Centinel Risk Control', W - M, 25, { align: 'right' })
   y = 40
 
   // ───── Datos de la persona y del tema ─────
@@ -267,7 +267,7 @@ export async function descargarPdfExamen(d: DatosPdf) {
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(7.5)
     color(COLOR.gris)
-    texto(`Generado con Zenda.ia el ${generado}`, M, H - 7)
+    texto(`Generado con CRC · Centinel Risk Control el ${generado}`, M, H - 7)
     texto(`Página ${n} de ${paginas}`, W - M, H - 7, { align: 'right' })
   }
 
