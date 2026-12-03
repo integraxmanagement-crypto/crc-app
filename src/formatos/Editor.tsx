@@ -150,12 +150,13 @@ export function Editor({
     if (problemas.length) return setError('Antes de publicar, corrige lo que aparece en «Revisión del formato».')
     if (!enc.codigo_formato.trim() || !enc.version_formato.trim() || !enc.fecha_aprobacion)
       return setError('Para publicar, completa el código, la versión y la fecha de aprobación del formato.')
-    if (!window.confirm(`¿Publicar la v${version.numero}? Quedará congelada y será la que se use en las inspecciones nuevas.`)) return
+    // Se publica con la versión que escribió la empresa (pedido del dueño, 03/12/2026): el número interno no se muestra.
+    if (!window.confirm(`¿Publicar la versión ${enc.version_formato.trim()} de este formato? Quedará congelada y será la que se use en las inspecciones nuevas.`)) return
     void hacer(async () => {
       await guardarBorrador(version.id, datosBorrador())
       await publicarVersion(version.id)
       await cargar(version.id)
-    }, `v${version.numero} publicada: queda congelada y es la que se usará en las inspecciones nuevas.`)
+    }, `Versión ${enc.version_formato.trim()} publicada: queda congelada y es la que se usará en las inspecciones nuevas.`)
   }
 
   /** El gestor no publica: guarda el borrador y pide al administrador general que lo publique (etapa 3). */
@@ -234,7 +235,7 @@ export function Editor({
         </p>
         <div className="chips">
           <span className={`chip ${version.estado === 'vigente' ? 'chip-ok' : version.estado === 'borrador' ? 'chip-aviso' : ''}`}>
-            v{version.numero} · {NOMBRE_ESTADO[version.estado]}
+            {version.version_formato ? `Versión ${version.version_formato}` : 'Sin versión'} · {NOMBRE_ESTADO[version.estado]}
           </span>
           {!editable && (
             <span className="chip">
@@ -256,7 +257,7 @@ export function Editor({
         )}
         {editable && puedePublicar && (
           <button className="btn-sec" type="button" disabled={ocupado} onClick={publicar}>
-            <Send size={18} aria-hidden="true" /> Publicar v{version.numero}
+            <Send size={18} aria-hidden="true" /> Publicar
           </button>
         )}
         {puedeEditar && !esBase && !hayBorrador && (
@@ -282,7 +283,7 @@ export function Editor({
               <Campo etiqueta="Motivo para el administrador" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} />
               <div className="acciones">
                 <button className="btn-sec" type="button" disabled={ocupado} onClick={pedirPublicar}>
-                  <Send size={18} aria-hidden="true" /> Pedir publicar v{version.numero}
+                  <Send size={18} aria-hidden="true" /> Pedir publicar
                 </button>
               </div>
             </>
@@ -298,7 +299,7 @@ export function Editor({
           <select value={version.id} onChange={(e) => verVersion(e.target.value)}>
             {versiones.map((v) => (
               <option key={v.id} value={v.id}>
-                v{v.numero} · {NOMBRE_ESTADO[v.estado]}
+                {v.version_formato ? `Versión ${v.version_formato}` : 'Sin versión'} · {NOMBRE_ESTADO[v.estado]}
                 {v.publicado_en ? ` · publicada el ${new Date(v.publicado_en).toLocaleDateString('es-PE')}` : ''}
               </option>
             ))}

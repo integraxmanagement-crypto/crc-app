@@ -23,7 +23,7 @@ export type Plantilla = {
   destino_hallazgos: 'condiciones' | 'planes' | null
   vigente: boolean
   actualizado_en: string
-  versiones: { id: string; numero: number; estado: EstadoVersion }[]
+  versiones: { id: string; numero: number; estado: EstadoVersion; version_formato: string | null }[]
   tipos_activo: { nombre: string } | null
 }
 
@@ -96,7 +96,7 @@ async function leer<T>(consulta: PromiseLike<{ data: unknown; error: { message?:
 }
 
 // ───── Plantillas ─────
-const CAMPOS_PLANTILLA = '*, versiones:plantillas_versiones(id, numero, estado), tipos_activo(nombre)'
+const CAMPOS_PLANTILLA = '*, versiones:plantillas_versiones(id, numero, estado, version_formato), tipos_activo(nombre)'
 
 /** Plantillas base de CRC (empresa vacía). Las retiradas (vigente = no) ya no se ofrecen. */
 export const listarPlantillasBase = () =>

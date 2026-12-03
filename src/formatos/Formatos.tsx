@@ -66,8 +66,9 @@ export function Formatos({ empresaId, rutas, puedeEditar }: { empresaId: string;
         <ClipboardCheck aria-hidden="true" />
         <div>
           <b>{p.nombre}</b>
-          {vigente && <span className="chip chip-ok">v{vigente.numero} vigente</span>}
-          {borrador && <span className="chip chip-aviso">v{borrador.numero} en borrador</span>}
+          {/* La versión que escribió la empresa, no el número interno (pedido del dueño, 03/12/2026). */}
+          {vigente && <span className="chip chip-ok">{vigente.version_formato ? `Versión ${vigente.version_formato} vigente` : 'Vigente'}</span>}
+          {borrador && <span className="chip chip-aviso">{borrador.version_formato ? `Versión ${borrador.version_formato} en borrador` : 'En borrador'}</span>}
           {!p.vigente && <span className="chip chip-gris">Desactivado</span>}
           <small>
             {p.aplica_a === 'activo' ? `Activo: ${p.tipos_activo?.nombre ?? '—'}` : 'Se aplica a un área'} · {NOMBRE_FRECUENCIA[p.frecuencia]}
