@@ -155,6 +155,12 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
               <FileText size={18} aria-hidden="true" /> Documentos
             </button>
           )}
+          {/* Mis actividades del programa anual (02/12/2026): para quien no ve el programa, las que tiene a cargo por persona o por su rol. */}
+          {perfil.empresaId && !equipoSso && (
+            <button type="button" onClick={ir_('/mis-actividades')} {...aqui(ruta[0] === 'mis-actividades')}>
+              <CalendarDays size={18} aria-hidden="true" /> Mis actividades del programa
+            </button>
+          )}
         </nav>
         {/* Al final del menú, el logo de la organización, centrado y discreto (pedido del dueño, 13/11/2026). */}
         <div className="menu-pie">

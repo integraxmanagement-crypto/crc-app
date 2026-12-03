@@ -33,7 +33,11 @@ export type Nodo = NodoBase & {
   plantilla_id: string | null
   unidad_id: string | null // área de la actividad (revisión LOTO, 29/10/2026)
   frecuencia: FrecuenciaActividad | null // vacía = manual (semanas o meses elegidos a mano)
+  // Responsable (02/12/2026): una persona (responsable_id), un rol (los de siempre o «r-<id>» de la empresa) o un texto escrito.
+  responsable_rol: string | null
+  responsable_texto: string | null
 }
+export type Responsabilidad = Pick<Nodo, 'responsable_id' | 'responsable_rol' | 'responsable_texto'>
 /** Frecuencia de una actividad (pedido del dueño, 29/10/2026): periódica, o vacía = manual. */
 export type FrecuenciaActividad = 'semanal' | 'mensual' | 'bimestral' | 'trimestral' | 'semestral' | 'anual'
 export const NOMBRE_FRECUENCIA_ACTIVIDAD: Record<FrecuenciaActividad, string> = {
@@ -91,6 +95,13 @@ export const areasDeEmpresa = (empresaId: string) =>
     ),
   )
 export const responsables = (empresaId: string) => rpc<Responsable[]>('passt_responsables', { p_empresa: empresaId })
+/** Actividades del año que tengo a cargo, como persona o por mi rol (02/12/2026); también para quien no ve el programa. */
+export type MiActividad = {
+  actividad_id: string; empresa_id: string; programa_id: string; programa_nombre: string; seguimiento: 'semana' | 'mes'; seccion: string | null; texto: string
+  plantilla_id: string | null; plantilla_nombre: string | null; unidad_id: string | null; unidad_nombre: string | null; por_rol: string | null
+  programadas: number[]; manuales: number[]; por_inspeccion: Record<string, number>; puedo_ver_programa: boolean
+}
+export const misActividadesPasst = (anio: number) => rpc<MiActividad[]>('mis_actividades_passt', { p_anio: anio })
 export const trabajadores = (empresaId: string) => rpc<number | null>('passt_trabajadores', { p_empresa: empresaId })
 export const formatosDeEmpresa = (empresaId: string) =>
   conMemoria(`formatos:${empresaId}`, () =>

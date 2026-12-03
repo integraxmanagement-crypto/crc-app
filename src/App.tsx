@@ -280,6 +280,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
   }
   // Conoce al equipo de SST (etapa 4): todas las cuentas de una empresa; el gestor además escribe su propio WhatsApp.
   if (ruta[0] === 'documentos' && perfil.empresaId && veDocumentos(perfil)) return <Documentos perfil={perfil} online={online} />
+  // Mis actividades del programa anual para quien las tiene a cargo (como persona o por su rol), aunque no vea el programa (02/12/2026).
+  if (ruta[0] === 'mis-actividades' && perfil.empresaId) return <MisActividades empresaId={perfil.empresaId} cuenta={perfil.id} online={online} />
   if (ruta[0] === 'equipo' && perfil.empresaId) return <EquipoSst online={online} puedeEditar={['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '')} esGeneral={perfil.rolCodigo === 'admin_empresa'} esGestor={perfil.rolCodigo === 'gestor'} sedes={perfil.sedes} />
   // Solicitudes de cambio del gestor y su respuesta (etapa 2).
   if (ruta[0] === 'solicitudes' && perfil.empresaId && (esAdminDeEmpresa(perfil) || perfil.rolCodigo === 'gestor'))

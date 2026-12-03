@@ -25,6 +25,7 @@ const SOLO_LECTURA = new Set([
   'gestores_para_vincular',
   'mi_perfil',
   'mis_avisos',
+  'mis_actividades_passt',
   'mis_permisos',
   'numero_trabajadores',
   'passt_ejecucion',

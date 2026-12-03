@@ -73,8 +73,10 @@ comprobar('No acepta una sexta meta', Boolean(m6.error), m6.error?.message)
 const sec = await nodo(s.GESTOR_A, { tipo: 'seccion', padre_id: oe.data, texto: 'Sección ficticia' })
 const malLugar = await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: oe.data, texto: 'Actividad en mal lugar' })
 comprobar('Una actividad no puede ir directo en un objetivo (va en una sección)', Boolean(malLugar.error), malLugar.error?.message)
-const usuarioResp = await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: sec.data, texto: 'Actividad ficticia', responsable_id: ID.USUARIO_A2 })
-comprobar('Un usuario no puede ser responsable (decisión del dueño)', Boolean(usuarioResp.error), usuarioResp.error?.message)
+// Desde el 02/12/2026 el responsable puede ser una persona de cualquier rol, un rol o un texto (pedido del dueño):
+// eso se prueba en pruebas/passt-responsable.mjs. Aquí: alguien de OTRA empresa nunca puede serlo.
+const usuarioResp = await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: sec.data, texto: 'Actividad ficticia', responsable_id: await yo('GESTOR_B') })
+comprobar('Una persona de otra empresa no puede ser responsable', Boolean(usuarioResp.error), usuarioResp.error?.message)
 const a1 = (await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: sec.data, texto: 'Inspección semanal ficticia', responsable_id: ID.GESTOR_A, plantilla_id: formato, meta_pct: 100 })).data
 const a2 = (await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: sec.data, texto: 'Capacitación ficticia', responsable_id: ID.GESTOR_A, meta_pct: 90 })).data
 const a3 = (await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: sec.data, texto: 'Simulacro ficticio', responsable_id: ID.ADMIN_A })).data
@@ -84,7 +86,7 @@ const mv = await s.GESTOR_A.rpc('mover_nodo', { p_id: a3, p_datos: { direccion: 
 const ordenDespues = (await nodos()).filter((n) => n.padre_id === sec.data).sort((x, y) => x.orden - y.orden).map((n) => n.id)
 comprobar('Sube una actividad un lugar', !mv.error && JSON.stringify(ordenDespues) === JSON.stringify([ordenAntes[0], ordenAntes[2], ordenAntes[1]]), mv.error?.message)
 const resps = (await s.GESTOR_A.rpc('passt_responsables', { p_empresa: A })).data ?? []
-comprobar('La lista de responsables trae solo administradores y gestores', resps.length > 0 && resps.every((r) => r.rol === 'admin_empresa' || r.rol === 'gestor'))
+comprobar('La lista de responsables trae a las personas de la empresa (de cualquier rol)', resps.length > 0 && resps.some((r) => r.rol === 'usuario') && resps.some((r) => r.rol === 'gestor'))
 const directo = await s.GESTOR_A.from('passt_nodos').update({ texto: 'cambio directo' }).eq('id', a1).select()
 comprobar('Nadie cambia las tablas directo', Boolean(directo.error) || (directo.data ?? []).length === 0)
 

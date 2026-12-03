@@ -20,9 +20,12 @@ import { ir } from '../ruta'
 import { type EstadoSemana, estadosPorActividad, mesDeHoy, promedioDe, semanaActual, textoPct, totalGeneral, totalesActividad, totalesPorMes } from './calculo'
 import {
   type DatosPrograma, HIJO_DE, NOMBRE_TIPO, type Nodo, type Responsable, aprobarPrograma, bajaNodo, formatosDeEmpresa, pedirEnVezDeHacer, guardarMetas, guardarNodo,
-  areasDeEmpresa, enlaceMarca, esPdf, guardarPrograma, leerPrograma, marcarSemana, PDF_MAX_BYTES, moverNodo, programarSemana, responsables, trabajadores, NOMBRE_FRECUENCIA_ACTIVIDAD,
+  areasDeEmpresa, enlaceMarca, type Responsabilidad, misActividadesPasst, esPdf, guardarPrograma, leerPrograma, marcarSemana, PDF_MAX_BYTES, moverNodo, programarSemana, responsables, trabajadores, NOMBRE_FRECUENCIA_ACTIVIDAD,
 } from './datos'
 import { Ventana } from '../inspecciones/Ventana'
+import { CircleHelp } from 'lucide-react'
+import './falta.css'
+import { codigoRolPropio, ETIQUETAS, leerRolesPropios, NOMBRE_ROL, type RolPropio } from '../usuarios/datos'
 import { excelPasst } from './excelPasst'
 import { type NodoNumerado, numerar } from './numeracion'
 
@@ -59,6 +62,7 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   const [vistaPdf, setVistaPdf] = useState<ReturnType<typeof vistaDeExcel> | null>(null)
   const [verEncabezado, setVerEncabezado] = useState(false)
   const [variasSedes, setVariasSedes] = useState(false)
+  const [roles, setRoles] = useState<RolPropio[]>([])
 
   const cargar = useCallback(() => {
     leerPrograma(id).then(setD, (e) => setError((e as Error).message))
@@ -67,6 +71,7 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
     if (!online) return
     cargar()
     responsables(empresaId).then(setPersonas, () => {})
+    leerRolesPropios(empresaId).then(setRoles, () => {})
     formatosDeEmpresa(empresaId).then(setFormatos, () => {})
     areasDeEmpresa(empresaId).then((a) => setAreas(ordenarUnidades(a)), () => {})
     trabajadores(empresaId).then(setNTrabajadores, () => {})
@@ -76,8 +81,16 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
 
   const nombre = useMemo(() => {
     const m = new Map(personas.map((p) => [p.persona_id, p.apellidos_nombres]))
-    return (pid: string | null) => (!pid ? 'Sin responsable' : (m.get(pid) ?? 'Persona de la empresa'))
-  }, [personas])
+    const r = new Map<string, string>([...ETIQUETAS.map((e) => [e.codigo as string, e.titulo as string] as const), ...roles.map((x) => [codigoRolPropio(x.id), x.nombre] as const)])
+    const dePersona = (pid: string | null) => (!pid ? 'Sin responsable' : (m.get(pid) ?? 'Persona de la empresa'))
+    // Responsable de una actividad (02/12/2026): una persona, un rol o un texto escrito.
+    return (x: string | null | Responsabilidad) => {
+      if (x === null || typeof x === 'string') return dePersona(x)
+      if (x.responsable_rol) return `${r.get(x.responsable_rol) ?? 'Rol'} (rol)`
+      if (x.responsable_texto) return x.responsable_texto
+      return dePersona(x.responsable_id)
+    }
+  }, [personas, roles])
 
   // PDF: cuando la hoja ya está dibujada, se abre «Imprimir» (ahí se elige «Guardar como PDF»).
   // PDF: se descarga solo, sin abrir «Imprimir» (09/11/2026).
@@ -209,7 +222,7 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
         ))}
       </div>
 
-      {pestana === 'estructura' && <Estructura d={d} arbol={arbol} puedeCambiar={puedeCambiar} esAdmin={perm.admin} personas={personas} formatos={formatos} areas={areas} nombre={nombre} hacer={hacer} />}
+      {pestana === 'estructura' && <Estructura d={d} arbol={arbol} puedeCambiar={puedeCambiar} esAdmin={perm.admin} personas={personas} roles={roles} formatos={formatos} areas={areas} nombre={nombre} hacer={hacer} />}
       {pestana === 'calendario' && <Calendario d={d} arbol={arbol} puedeCambiar={puedeCambiar} pideCambios={pideCambios} permisos={perm} nombre={nombre} formatos={formatos} areas={areas} hacer={hacer} />}
       {pestana === 'historial' && (
         <Seccion titulo="Historial">
@@ -272,10 +285,10 @@ function Encabezado({ d, empresa, nTrabajadores, puedeCambiar, hacer }: { d: Dat
 
 // ───────────────────────── Estructura ─────────────────────────
 
-function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, formatos, areas, nombre, hacer }: {
+function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, roles, formatos, areas, nombre, hacer }: {
   esAdmin: boolean
-  d: DatosPrograma; arbol: NodoNumerado<Nodo>[]; puedeCambiar: boolean; personas: Responsable[]; formatos: { id: string; nombre: string; vigente: boolean }[]
-  areas: Area[]; nombre: (id: string | null) => string; hacer: Hacer
+  d: DatosPrograma; arbol: NodoNumerado<Nodo>[]; puedeCambiar: boolean; personas: Responsable[]; roles: RolPropio[]; formatos: { id: string; nombre: string; vigente: boolean }[]
+  areas: Area[]; nombre: (x: string | null | Responsabilidad) => string; hacer: Hacer
 }) {
   const [editando, setEditando] = useState<string | null>(null)
   const [agregando, setAgregando] = useState<string | null>(null)
@@ -288,11 +301,12 @@ function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, formatos, areas
           const metas = d.metas.filter((m) => m.nodo_id === n.id)
           const hijo = HIJO_DE[n.tipo]
           return (
-            <li key={n.id} className={`nodo-${n.tipo}`} style={{ marginLeft: `${n.nivel * 1.1}rem` }}>
+            <li key={n.id} className={`nodo-${n.tipo}${n.tipo === 'actividad' && faltaDe(n, d.semanas).length ? ' passt-falta' : ''}`} style={{ marginLeft: `${n.nivel * 1.1}rem` }}>
               <div className="fila-entre">
                 <div>
                   <small className="tipo-nodo">{NOMBRE_TIPO[n.tipo]} {n.numero}</small>
                   <b>{n.texto}</b>
+                  {n.tipo === 'actividad' && <AvisoFalta falta={faltaDe(n, d.semanas)} />}
                   {n.tipo === 'objetivo_especifico' && (
                     <>
                       {n.recursos && <small>Recursos: {n.recursos}</small>}
@@ -301,7 +315,7 @@ function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, formatos, areas
                   )}
                   {n.tipo === 'actividad' && (
                     <small>
-                      Responsable: {nombre(n.responsable_id)} · Meta {Number(n.meta_pct ?? 100)} %
+                      Responsable: {nombre(n)} · Meta {Number(n.meta_pct ?? 100)} %
                       {n.unidad_id ? ` · Área: ${areas.find((a) => a.id === n.unidad_id)?.nombre ?? 'área'}` : ''}
                       {n.plantilla_id ? ` · Se ejecuta con: ${formato(n.plantilla_id) ?? 'formato'}` : ' · Se marca a mano'}
                       {` · Frecuencia: ${n.frecuencia ? NOMBRE_FRECUENCIA_ACTIVIDAD[n.frecuencia] : 'manual'}`}
@@ -324,10 +338,10 @@ function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, formatos, areas
                 )}
               </div>
               {editando === n.id && (
-                <FormNodo esAdmin={esAdmin} d={d} nodo={n} tipo={n.tipo} padreId={n.padre_id} arbol={arbol} personas={personas} formatos={formatos} areas={areas} hacer={hacer} onListo={() => setEditando(null)} />
+                <FormNodo esAdmin={esAdmin} d={d} nodo={n} tipo={n.tipo} padreId={n.padre_id} arbol={arbol} personas={personas} roles={roles} formatos={formatos} areas={areas} hacer={hacer} onListo={() => setEditando(null)} />
               )}
               {agregando === n.id && hijo && (
-                <FormNodo esAdmin={esAdmin} d={d} nodo={null} tipo={hijo} padreId={n.id} arbol={arbol} personas={personas} formatos={formatos} areas={areas} hacer={hacer} onListo={() => setAgregando(null)} />
+                <FormNodo esAdmin={esAdmin} d={d} nodo={null} tipo={hijo} padreId={n.id} arbol={arbol} personas={personas} roles={roles} formatos={formatos} areas={areas} hacer={hacer} onListo={() => setAgregando(null)} />
               )}
             </li>
           )
@@ -337,13 +351,38 @@ function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, formatos, areas
   )
 }
 
-function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, formatos, areas, hacer, onListo }: {
-  esAdmin: boolean; d: DatosPrograma; nodo: Nodo | null; tipo: Nodo['tipo']; padreId: string | null; arbol: NodoNumerado<Nodo>[]; personas: Responsable[]
+/** Datos obligatorios que le faltan a una actividad (pedido del dueño, 02/12/2026): responsable y una semana o mes programado. */
+function faltaDe(n: Nodo, semanas: { actividad_id: string; programada: boolean }[]) {
+  const f: string[] = []
+  if (!n.responsable_id && !n.responsable_rol && !n.responsable_texto) f.push('responsable')
+  if (!semanas.some((s) => s.actividad_id === n.id && s.programada)) f.push('semana o mes programado')
+  return f
+}
+
+/** Signo «?» amarillo con lo que falta (se ve en la lista y en el calendario). */
+function AvisoFalta({ falta, corto = false }: { falta: string[]; corto?: boolean }) {
+  if (!falta.length) return null
+  const texto = `Falta: ${falta.join(' y ')}`
+  return (
+    <span className={corto ? 'passt-falta-signo' : 'chip chip-aviso passt-falta-chip'} title={texto} aria-label={texto} role="img">
+      <CircleHelp size={14} aria-hidden="true" />{corto ? '' : ` ${texto}`}
+    </span>
+  )
+}
+
+type TipoResponsable = 'persona' | 'rol' | 'texto'
+
+function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, roles, formatos, areas, hacer, onListo }: {
+  esAdmin: boolean; d: DatosPrograma; nodo: Nodo | null; tipo: Nodo['tipo']; padreId: string | null; arbol: NodoNumerado<Nodo>[]; personas: Responsable[]; roles: RolPropio[]
   formatos: { id: string; nombre: string; vigente: boolean }[]; areas: Area[]; hacer: Hacer; onListo: () => void
 }) {
   const [texto, setTexto] = useState(nodo?.texto ?? '')
   const [recursos, setRecursos] = useState(nodo?.recursos ?? '')
   const [resp, setResp] = useState(nodo?.responsable_id ?? '')
+  // Responsable: una persona (de cualquier rol), un rol o un texto escrito libremente (pedido del dueño, 02/12/2026).
+  const [tipoResp, setTipoResp] = useState<TipoResponsable>(nodo?.responsable_rol ? 'rol' : nodo?.responsable_texto ? 'texto' : 'persona')
+  const [rolResp, setRolResp] = useState(nodo?.responsable_rol ?? '')
+  const [textoResp, setTextoResp] = useState(nodo?.responsable_texto ?? '')
   const [meta, setMeta] = useState(String(Number(nodo?.meta_pct ?? 100)))
   const [obs, setObs] = useState(nodo?.observaciones ?? '')
   const [plantilla, setPlantilla] = useState(nodo?.plantilla_id ?? '')
@@ -356,7 +395,7 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, formatos, 
   const otrosPadres = nodo && tipoPadre ? arbol.filter((x) => x.tipo === tipoPadre && x.id !== padreId) : []
 
   async function guardar() {
-    const datos = { tipo, padre_id: padreId, texto, recursos, responsable_id: resp || null, meta_pct: meta, observaciones: obs, plantilla_id: plantilla || null, unidad_id: unidad || null, frecuencia: frecuencia || null }
+    const datos = { tipo, padre_id: padreId, texto, recursos, responsable_id: tipoResp === 'persona' ? resp || null : null, responsable_rol: tipoResp === 'rol' ? rolResp || null : null, responsable_texto: tipoResp === 'texto' ? textoResp.trim() || null : null, meta_pct: meta, observaciones: obs, plantilla_id: plantilla || null, unidad_id: unidad || null, frecuencia: frecuencia || null }
     const ok = await hacer(async (motivo) => {
       const id = await guardarNodo(d.programa.id, nodo?.id ?? null, { ...datos, motivo })
       if (tipo === 'objetivo_especifico') await guardarMetas(id, metas, motivo)
@@ -391,16 +430,33 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, formatos, 
       )}
       {tipo === 'actividad' && (
         <div className="fila3">
-          <label className="field">
+          <label className="field passt-resp">
             <span>Responsable</span>
-            <select value={resp} onChange={(e) => setResp(e.target.value)}>
-              <option value="">— Sin responsable —</option>
-              {personas.map((x) => (
-                <option key={x.persona_id} value={x.persona_id}>
-                  {x.apellidos_nombres} ({x.rol === 'admin_empresa' ? 'administrador' : 'gestor'})
-                </option>
-              ))}
+            <select value={tipoResp} aria-label="Tipo de responsable" onChange={(e) => setTipoResp(e.target.value as TipoResponsable)}>
+              <option value="persona">Una persona</option>
+              <option value="rol">Un rol (todas las personas con ese rol)</option>
+              <option value="texto">Escribirlo</option>
             </select>
+            {tipoResp === 'persona' && (
+              <select value={resp} aria-label="Persona responsable" onChange={(e) => setResp(e.target.value)}>
+                <option value="">— Sin responsable —</option>
+                {personas.map((x) => (
+                  <option key={x.persona_id} value={x.persona_id}>
+                    {x.apellidos_nombres} ({NOMBRE_ROL[x.rol as keyof typeof NOMBRE_ROL] ?? x.rol})
+                  </option>
+                ))}
+              </select>
+            )}
+            {tipoResp === 'rol' && (
+              <select value={rolResp} aria-label="Rol responsable" onChange={(e) => setRolResp(e.target.value)}>
+                <option value="">— Elige el rol —</option>
+                {ETIQUETAS.map((e) => <option key={e.codigo} value={e.codigo}>{e.titulo}</option>)}
+                {roles.map((r) => <option key={r.id} value={codigoRolPropio(r.id)}>{r.nombre}</option>)}
+              </select>
+            )}
+            {tipoResp === 'texto' && (
+              <input type="text" aria-label="Responsable escrito" maxLength={120} value={textoResp} placeholder="Ej.: Jefe de brigada" onChange={(e) => setTextoResp(e.target.value)} />
+            )}
           </label>
           <label className="field">
             <span>Meta (%)</span>
@@ -473,13 +529,18 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, formatos, 
 // ───────────────────────── Calendario ─────────────────────────
 
 function Calendario({ d, arbol, puedeCambiar, pideCambios, permisos, nombre, formatos, areas, hacer }: {
-  d: DatosPrograma; arbol: NodoNumerado<Nodo>[]; puedeCambiar: boolean; pideCambios: boolean; permisos: PermisosPasst; nombre: (id: string | null) => string
+  d: DatosPrograma; arbol: NodoNumerado<Nodo>[]; puedeCambiar: boolean; pideCambios: boolean; permisos: PermisosPasst; nombre: (x: string | null | Responsabilidad) => string
   formatos: { id: string; nombre: string; vigente: boolean }[]; areas: Area[]; hacer: Hacer
 }) {
   const p = d.programa
   // Por defecto se ve el mes en que estamos (0 = todo el año); el mes y la semana de hoy se resaltan en pastel.
   const [mes, setMes] = useState(() => mesDeHoy(d.programa.anio, hoyLocal()))
   const [marcando, setMarcando] = useState<{ actividad: Nodo; semana: number } | null>(null)
+  // Actividades a mi cargo como persona o por mi rol (02/12/2026): también las marco a mano.
+  const [mias, setMias] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    void misActividadesPasst(p.anio).then((a) => setMias(new Set(a.map((x) => x.actividad_id))), () => {})
+  }, [p.anio])
   const semanas = useMemo(() => semanasConMes(p.anio), [p.anio])
   // Por mes: una casilla por mes (en su primera semana); por semana: todas las semanas, o las de un mes.
   const porMesSeg = p.seguimiento === 'mes'
@@ -491,7 +552,7 @@ function Calendario({ d, arbol, puedeCambiar, pideCambios, permisos, nombre, for
   const general = totalGeneral(porMes)
   const meta = Number(p.meta_cumplimiento)
   const puedeProgramar = puedeCambiar && (permisos.admin || pideCambios) // programar semanas o meses a mano: el administrador, o un gestor pidiéndolo
-  const puedeMarcar = (a: Nodo) => permisos.admin || (!a.plantilla_id && a.responsable_id === permisos.cuenta)
+  const puedeMarcar = (a: Nodo) => permisos.admin || (!a.plantilla_id && (a.responsable_id === permisos.cuenta || mias.has(a.id)))
   const estado = (a: string, w: number): EstadoSemana | undefined => estados.get(a)?.get(w)
   // «Generar registro» lleva a la pantalla del formato vinculado a la actividad, con la sección de registro abierta
   // (motobomba y electrobomba comparten la pantalla «Inspección de bomba contra incendio»).
@@ -570,10 +631,10 @@ function Calendario({ d, arbol, puedeCambiar, pideCambios, permisos, nombre, for
                 return (
                   <Fragment key={n.id}>
                     <tr>
-                      <td rowSpan={2} className="col-act">
-                        <b>{n.numero}</b> {n.texto}
+                      <td rowSpan={2} className={`col-act${faltaDe(n, d.semanas).length ? ' passt-falta' : ''}`}>
+                        <b>{n.numero}</b> {n.texto} <AvisoFalta falta={faltaDe(n, d.semanas)} corto />
                         <small>
-                          {nombre(n.responsable_id)}{n.plantilla_id ? ` · ${formatos.find((f) => f.id === n.plantilla_id)?.nombre ?? 'formato'}` : ''}
+                          {nombre(n)}{n.plantilla_id ? ` · ${formatos.find((f) => f.id === n.plantilla_id)?.nombre ?? 'formato'}` : ''}
                           {n.unidad_id ? ` · Área: ${areas.find((a) => a.id === n.unidad_id)?.nombre ?? 'área'}` : ''}
                         </small>
                       </td>

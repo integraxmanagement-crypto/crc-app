@@ -6,7 +6,7 @@
 import { crearZip, escaparXml, letraColumna } from '../carga/xlsx.ts'
 import { semanasConMes } from '../inspecciones/periodos.ts'
 import { estadosPorActividad, promedioDe, textoPct, totalGeneral, totalesActividad, totalesPorMes } from './calculo.ts'
-import type { DatosPrograma } from './datos.ts'
+import type { DatosPrograma, Responsabilidad } from './datos.ts'
 import { numerar } from './numeracion.ts'
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -56,7 +56,7 @@ type Empresa = { razon_social: string; ruc: string; domicilio: string; actividad
  * Arma el .xlsx del programa. logo (PNG) opcional: va arriba a la izquierda, en el bloque combinado A1:B3.
  * Devuelve los bytes del archivo y la marca {{logo}} lista para insertar la imagen (ver excelImagenes.ts).
  */
-export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: number | null, nombre: (id: string | null) => string, hoy: string): Uint8Array {
+export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: number | null, nombre: (x: string | null | Responsabilidad) => string, hoy: string): Uint8Array {
   const p = d.programa
   // Por semana: una columna por semana ISO; por mes: una columna por mes (en la primera semana de ese mes).
   const todas = semanasConMes(p.anio)
@@ -148,7 +148,7 @@ export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: nu
       const tot = totalesActividad(estados.get(n.id))
       pon(r, 0, n.numero, E.centro); pon(r + 1, 0, '', E.centro); unidas.push(`${ref(0, r)}:${ref(0, r + 1)}`)
       bloque(r, 1, r + 1, 1, n.texto, E.texto)
-      bloque(r, 2, r + 1, 2, nombre(n.responsable_id), E.texto)
+      bloque(r, 2, r + 1, 2, nombre(n), E.texto)
       pon(r, 3, 'P', E.centro); pon(r + 1, 3, 'E', E.centro)
       semanas.forEach((s, k) => {
         const e = estados.get(n.id)?.get(s.semana)
