@@ -8,6 +8,18 @@ const A4 = { vertical: [210, 297], horizontal: [297, 210] } as const
 
 /** Convierte una hoja `.hoja-excel` dibujada en pantalla en un PDF y lo descarga. */
 export async function descargarPdf(hoja: HTMLElement, nombre: string) {
+  const url = URL.createObjectURL(await pdfDeHoja(hoja))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nombre.replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '') + '.pdf'
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Convierte una hoja `.hoja-excel` dibujada en pantalla en el archivo PDF (también para subirlo a Documentos, 02/12/2026). */
+export async function pdfDeHoja(hoja: HTMLElement): Promise<Blob> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')])
   const horizontal = hoja.classList.contains('hoja-excel-h')
   const lienzo = hoja.querySelector<HTMLElement>('.hoja-excel-lienzo')
@@ -37,8 +49,7 @@ export async function descargarPdf(hoja: HTMLElement, nombre: string) {
       const k = util.h / altoAjustado
       const w = util.w * k
       pdf.addImage(foto.toDataURL('image/jpeg', 0.95), 'JPEG', MARGEN_MM + (util.w - w) / 2, MARGEN_MM, w, util.h, undefined, 'FAST')
-      pdf.save(nombre.replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '') + '.pdf')
-      return
+      return pdf.output('blob')
     }
     const pxPorMm = foto.width / util.w
     const altoPaginaPx = Math.floor(util.h * pxPorMm)
@@ -54,7 +65,7 @@ export async function descargarPdf(hoja: HTMLElement, nombre: string) {
       if (pagina > 0) pdf.addPage()
       pdf.addImage(trozo.toDataURL('image/jpeg', 0.95), 'JPEG', MARGEN_MM, MARGEN_MM, util.w, h / pxPorMm, undefined, 'FAST')
     }
-    pdf.save(nombre.replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '') + '.pdf')
+    return pdf.output('blob')
   } finally {
     aparte.remove()
   }

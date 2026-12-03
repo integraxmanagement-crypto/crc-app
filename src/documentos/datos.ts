@@ -93,6 +93,25 @@ export async function descargarPdf(d: Documento) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+/**
+ * Programa anual en Documentos (02/12/2026): sube el PDF de línea base a la carpeta del documento «Programa anual de SST» de su empresa
+ * (o sede) y lo deja como vigente; el PDF anterior se borra. Lo puede hacer quien aprueba el programa.
+ */
+export async function publicarProgramaEnDocumentos(programaId: string, pdf: Blob) {
+  const { documento_id, empresa_id } = await rpc<{ documento_id: string; empresa_id: string }>('doc_preparar_programa', { p_programa: programaId })
+  if (pdf.size > MAXIMO_BYTES) throw new Error('El PDF del programa pesa más de 20 MB.')
+  const ruta = `${empresa_id}/${documento_id}/${azar8()}.pdf`
+  const { error } = await db().storage.from('documentos').upload(ruta, pdf, { contentType: 'application/pdf', upsert: false })
+  if (error) throw new Error(mensaje(error) || 'No se pudo subir el PDF.')
+  try {
+    const r = await rpc<{ anterior: string | null }>('doc_publicar_programa', { p_programa: programaId, p_ruta: ruta })
+    if (r.anterior) await db().storage.from('documentos').remove([r.anterior])
+  } catch (e) {
+    await db().storage.from('documentos').remove([ruta])
+    throw e
+  }
+}
+
 /** Dirección que abre el QR general: la lista pública de la empresa, sin cuenta. */
 export const direccionQr = (token: string) => `${window.location.origin}${window.location.pathname}#/qr/${token}`
 

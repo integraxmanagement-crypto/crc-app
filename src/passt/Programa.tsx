@@ -23,7 +23,8 @@ import {
   areasDeEmpresa, enlaceMarca, type Responsabilidad, misActividadesPasst, esPdf, guardarPrograma, leerPrograma, marcarSemana, PDF_MAX_BYTES, moverNodo, programarSemana, responsables, trabajadores, NOMBRE_FRECUENCIA_ACTIVIDAD,
 } from './datos'
 import { Ventana } from '../inspecciones/Ventana'
-import { CircleHelp } from 'lucide-react'
+import { CircleHelp, FileUp } from 'lucide-react'
+import { usePublicarEnDocumentos } from './publicarDocumento'
 import './falta.css'
 import { codigoRolPropio, ETIQUETAS, leerRolesPropios, NOMBRE_ROL, type RolPropio } from '../usuarios/datos'
 import { excelPasst } from './excelPasst'
@@ -60,6 +61,8 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   const [nTrabajadores, setNTrabajadores] = useState<number | null>(null)
   const [copiaEmpresa, setCopiaEmpresa] = useState<CopiaLocal | null>(null)
   const [vistaPdf, setVistaPdf] = useState<ReturnType<typeof vistaDeExcel> | null>(null)
+  // Programa en Documentos (02/12/2026): hoja de línea base que se convierte en PDF y se sube.
+  const [vistaDoc, setVistaDoc] = useState<(ReturnType<typeof vistaDeExcel> & { programa: string }) | null>(null)
   const [verEncabezado, setVerEncabezado] = useState(false)
   const [variasSedes, setVariasSedes] = useState(false)
   const [roles, setRoles] = useState<RolPropio[]>([])
@@ -95,6 +98,10 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   // PDF: cuando la hoja ya está dibujada, se abre «Imprimir» (ahí se elige «Guardar como PDF»).
   // PDF: se descarga solo, sin abrir «Imprimir» (09/11/2026).
   usePdfAutomatico(vistaPdf, () => setVistaPdf(null), setError)
+  usePublicarEnDocumentos(vistaDoc, () => setVistaDoc(null), (texto, mal = false) => {
+    setToast({ texto, mal })
+    setTimeout(() => setToast(null), mal ? 7000 : 4000)
+  })
 
   if (!online && !d) return <p className="nota">El programa anual se ve con señal.</p>
   if (!d) return error ? <Aviso>{error}</Aviso> : <Esqueleto forma="detalle" />
@@ -117,6 +124,18 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
     }
   }
   const aprobado = p.estado === 'aprobado'
+  /** Sube a Documentos el PDF de línea base de este programa (solo lo programado, sin avance). Al aprobar o con su botón. */
+  async function publicarDoc() {
+    try {
+      const base = excelPasst(d!, empresa, nTrabajadores, nombre, hoyLocal(), { lineaBase: true })
+      const logo = await logoPng(copiaEmpresa, 'positivo').catch(() => null)
+      const lleno = await llenarExcel(base, () => '', logo ? new Map([['logo', logo]]) : undefined)
+      setVistaDoc({ ...vistaDeExcel(await partes(lleno), `PASST-${p.anio}-programacion`), programa: p.id })
+    } catch (e) {
+      setToast({ texto: `No se pudo armar el PDF para Documentos: ${(e as Error).message}`, mal: true })
+      setTimeout(() => setToast(null), 7000)
+    }
+  }
   const pideCambios = aprobado && Boolean(perm.solicita) && perm.editar && !perm.admin
   const puedeCambiar = perm.editar && (!aprobado || perm.admin || pideCambios)
   const arbol = numerar(d.nodos)
@@ -167,8 +186,13 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
         </div>
         <span className="acciones no-imprimir">
           {!aprobado && perm.admin && (
-            <button className="btn" type="button" onClick={() => void hacer(() => aprobarPrograma(p.id), true)}>
+            <button className="btn" type="button" onClick={() => void hacer(() => aprobarPrograma(p.id), true).then((ok) => { if (ok) void publicarDoc() })}>
               <CheckCircle2 size={18} aria-hidden="true" /> Aprobar
+            </button>
+          )}
+          {aprobado && perm.admin && (
+            <button className="btn-sec" type="button" disabled={Boolean(vistaDoc)} title="Sube a Documentos el PDF con solo lo programado (línea base)" onClick={() => void publicarDoc()}>
+              <FileUp size={18} aria-hidden="true" /> {vistaDoc ? 'Publicando…' : 'Publicar en Documentos'}
             </button>
           )}
           <button className="btn-sec" type="button" onClick={() => void descargar('excel')}>
@@ -238,6 +262,7 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
         </Seccion>
       )}
       {vistaPdf && createPortal(<VistaExcel vista={vistaPdf.vista} medias={vistaPdf.medias} />, document.body)}
+      {vistaDoc && createPortal(<VistaExcel vista={vistaDoc.vista} medias={vistaDoc.medias} />, document.body)}
     </div>
   )
 }

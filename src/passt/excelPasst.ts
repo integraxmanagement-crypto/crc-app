@@ -56,8 +56,11 @@ type Empresa = { razon_social: string; ruc: string; domicilio: string; actividad
  * Arma el .xlsx del programa. logo (PNG) opcional: va arriba a la izquierda, en el bloque combinado A1:B3.
  * Devuelve los bytes del archivo y la marca {{logo}} lista para insertar la imagen (ver excelImagenes.ts).
  */
-export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: number | null, nombre: (x: string | null | Responsabilidad) => string, hoy: string): Uint8Array {
+export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: number | null, nombre: (x: string | null | Responsabilidad) => string, hoy: string, opciones: { lineaBase?: boolean } = {}): Uint8Array {
   const p = d.programa
+  // Línea base (02/12/2026, para Documentos): solo lo programado por mes o semana; sin filas «E», sin avance ni % de cumplimiento.
+  const base = Boolean(opciones.lineaBase)
+  if (base) d = { ...d, ejecucion: [], semanas: d.semanas.map((x) => ({ ...x, manual: false })) }
   // Por semana: una columna por semana ISO; por mes: una columna por mes (en la primera semana de ese mes).
   const todas = semanasConMes(p.anio)
   const porMesSeg = p.seguimiento === 'mes'
@@ -92,7 +95,7 @@ export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: nu
 
   // Encabezado: logo (marca), título y código / versión / fecha de aprobación.
   bloque(0, 0, 2, 1, '{{logo}}', E.etiqueta)
-  bloque(0, 2, 2, cAv - 1, `PROGRAMA ANUAL DE SEGURIDAD Y SALUD EN EL TRABAJO ${p.anio}`, E.titulo)
+  bloque(0, 2, 2, cAv - 1, `PROGRAMA ANUAL DE SEGURIDAD Y SALUD EN EL TRABAJO ${p.anio}${base ? ' · PROGRAMACIÓN (LÍNEA BASE)' : ''}`, E.titulo)
   for (const [k, [et, v]] of ([['CÓDIGO:', p.codigo_formato], ['VERSIÓN:', p.version_formato], ['FECHA DE APROB.', fechaPe(p.fecha_aprobacion)]] as const).entries()) {
     bloque(k, cAv, k, cPct, et, E.etiqueta)
     bloque(k, cMeta, k, cObs, v ?? '', E.centro)
@@ -111,10 +114,13 @@ export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: nu
   // Encabezados de columnas: meses y semanas.
   bloque(7, 0, 8, 1, 'ACTIVIDAD', E.cabecera)
   bloque(7, 2, 8, 2, 'Responsable', E.cabecera)
-  bloque(7, 3, 8, 3, 'P/E', E.cabecera)
-  bloque(7, cAv, 7, cPct, 'Avance', E.cabecera)
-  pon(8, cAv, '#', E.cabecera)
-  pon(8, cPct, '%', E.cabecera)
+  bloque(7, 3, 8, 3, base ? 'P' : 'P/E', E.cabecera)
+  if (base) bloque(7, cAv, 8, cPct, 'Programado', E.cabecera)
+  else {
+    bloque(7, cAv, 7, cPct, 'Avance', E.cabecera)
+    pon(8, cAv, '#', E.cabecera)
+    pon(8, cPct, '%', E.cabecera)
+  }
   bloque(7, cMeta, 8, cMeta, 'Meta', E.cabecera)
   bloque(7, cObs, 8, cObs, 'Observaciones', E.cabecera)
   for (let m = 1; m <= 12; m++) {
@@ -129,12 +135,13 @@ export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: nu
     // % y meta del objetivo o la estrategia: el promedio de sus actividades.
     const pr = promedioDe(arbol, pos, estados)
     const textoPr = (x: number | null) => (x == null ? '—' : `${x} %`)
+    const pctPr = base ? '' : textoPr(pr.pct) // en la línea base no hay avance
     if (n.tipo === 'objetivo_general') {
       bloque(r, 0, r, ULT, `OBJETIVO GENERAL ${p.anio}: ${n.texto}`, E.banda)
       altos.set(r++, 20)
     } else if (n.tipo === 'objetivo_especifico') {
       bloque(r, 0, r, cAv, `Objetivo Específico ${n.numero}: ${n.texto}`, E.banda)
-      pon(r, cPct, textoPr(pr.pct), E.banda); pon(r, cMeta, textoPr(pr.meta), E.banda); pon(r, cObs, '', E.banda)
+      pon(r, cPct, pctPr, E.banda); pon(r, cMeta, textoPr(pr.meta), E.banda); pon(r, cObs, '', E.banda)
       altos.set(r++, 20)
       bloque(r++, 0, r - 1, ULT, `Recursos: ${n.recursos ?? ''}`, E.texto)
       for (const m of d.metas.filter((x) => x.nodo_id === n.id)) {
@@ -143,7 +150,23 @@ export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: nu
       }
     } else if (n.tipo === 'seccion') {
       bloque(r, 0, r, cAv, `${n.numero}  ${n.texto}`, E.objetivo)
-      pon(r, cPct, textoPr(pr.pct), E.objetivo); pon(r, cMeta, textoPr(pr.meta), E.objetivo); pon(r++, cObs, '', E.objetivo)
+      pon(r, cPct, pctPr, E.objetivo); pon(r, cMeta, textoPr(pr.meta), E.objetivo); pon(r++, cObs, '', E.objetivo)
+    } else if (base) {
+      // Una sola fila por actividad: lo programado.
+      const tot = totalesActividad(estados.get(n.id))
+      pon(r, 0, n.numero, E.centro)
+      pon(r, 1, n.texto, E.texto)
+      pon(r, 2, nombre(n), E.texto)
+      pon(r, 3, 'P', E.centro)
+      semanas.forEach((s, k) => {
+        const e = estados.get(n.id)?.get(s.semana)
+        pon(r, S0 + k, e?.programada ? 'P' : '', e?.programada ? E.programado : E.centro)
+      })
+      bloque(r, cAv, r, cPct, tot.programadas, E.centro)
+      pon(r, cMeta, `${Number(n.meta_pct ?? 100)} %`, E.centro)
+      pon(r, cObs, n.observaciones ?? '', E.texto)
+      altos.set(r, 22)
+      r += 1
     } else {
       const tot = totalesActividad(estados.get(n.id))
       pon(r, 0, n.numero, E.centro); pon(r + 1, 0, '', E.centro); unidas.push(`${ref(0, r)}:${ref(0, r + 1)}`)
@@ -166,7 +189,7 @@ export function excelPasst(d: DatosPrograma, empresa: Empresa, nTrabajadores: nu
 
   // Totales por mes y % de cumplimiento contra la meta.
   r += 1
-  const resumen: [string, (k: number) => string | number][] = [
+  const resumen: [string, (k: number) => string | number][] = base ? [['Programadas', (k) => porMes[k].programadas]] : [
     ['Programadas', (k) => porMes[k].programadas], ['Ejecutadas', (k) => porMes[k].ejecutadas], [`% de cumplimiento (meta ${Number(p.meta_cumplimiento)} %)`, (k) => textoPct(porMes[k])],
   ]
   const general = totalGeneral(porMes)
