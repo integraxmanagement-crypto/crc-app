@@ -1,4 +1,4 @@
-import { UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
+import { LineChart, UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { type CopiaLocal, leerCopia } from './inspecciones/campo'
 import { type Categoria, agruparPorCategoria } from './inspecciones/categorias'
@@ -81,6 +81,12 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
           {equipoSso && (
             <button type="button" onClick={ir_('/passt')} {...aqui(ruta[0] === 'passt')}>
               <CalendarDays size={18} aria-hidden="true" /> Programa anual de SST
+            </button>
+          )}
+          {/* Estadísticas (03/12/2026), debajo del Programa anual: administradores y gestores (los gestores sin permiso solo ven). */}
+          {perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '') && (
+            <button type="button" onClick={ir_('/estadisticas')} {...aqui(ruta[0] === 'estadisticas')}>
+              <LineChart size={18} aria-hidden="true" /> Estadísticas
             </button>
           )}
           {equipoSso && (

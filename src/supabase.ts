@@ -23,6 +23,8 @@ const SOLO_LECTURA = new Set([
   'contrasena_vencida',
   'equipo_sst_habilitado',
   'gestores_para_vincular',
+  'est_gestores',
+  'est_mi_acceso',
   'mi_perfil',
   'mis_avisos',
   'mis_actividades_passt',

@@ -46,6 +46,7 @@ import { Capacitaciones } from './capacitaciones/Capacitaciones'
 import { Documentos, veDocumentos } from './documentos/Documentos'
 import { DocumentosPublicos } from './documentos/Publicos'
 import { DocumentosCompartidos } from './documentos/Compartidos'
+import { Estadisticas } from './estadisticas/Estadisticas'
 import { GestionEpp } from './epp/GestionEpp'
 import { Solicitudes } from './solicitudes/Solicitudes'
 import { Intentos } from './usuarios/Intentos'
@@ -281,6 +282,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
   }
   // Conoce al equipo de SST (etapa 4): todas las cuentas de una empresa; el gestor además escribe su propio WhatsApp.
   // Documentos (03/12/2026): administradores y gestores, todo; los demás, lo público y lo compartido con sus grupos (solo ver).
+  // Estadísticas (03/12/2026): administradores y gestores; la base de datos decide qué sedes ve, llena y configura cada uno.
+  if (ruta[0] === 'estadisticas' && perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '')) return <Estadisticas perfil={perfil} online={online} />
   if (ruta[0] === 'documentos' && perfil.empresaId) return veDocumentos(perfil) ? <Documentos perfil={perfil} online={online} /> : <DocumentosCompartidos online={online} />
   // Mis actividades del programa anual para quien las tiene a cargo (como persona o por su rol), aunque no vea el programa (02/12/2026).
   if (ruta[0] === 'mis-actividades' && perfil.empresaId) return <MisActividades empresaId={perfil.empresaId} cuenta={perfil.id} online={online} />

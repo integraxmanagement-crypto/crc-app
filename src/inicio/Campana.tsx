@@ -1,5 +1,5 @@
 import { plural } from '../plural'
-import { Bell, GraduationCap, Inbox, ListChecks, PenLine } from 'lucide-react'
+import { Bell, GraduationCap, Inbox, LineChart, ListChecks, PenLine } from 'lucide-react'
 import { useMenu } from '../hooks'
 import { ir } from '../ruta'
 import type { Avisos } from './avisos'
@@ -12,8 +12,8 @@ import type { Avisos } from './avisos'
 export function Campana({ avisos, resuelve = false }: { avisos: Avisos; resuelve?: boolean }) {
   const { abierto, setAbierto, caja } = useMenu<HTMLDivElement>()
   // Los números llegan juntos del servidor (una llamada cada 2 minutos; ver avisos.ts).
-  const { firmas, hallazgos, solicitudes, capacitaciones = 0, capacitaciones_nuevas: nuevas = 0 } = avisos
-  const total = firmas + hallazgos + solicitudes + capacitaciones
+  const { firmas, hallazgos, solicitudes, capacitaciones = 0, capacitaciones_nuevas: nuevas = 0, estadisticas_meses: estMes = 0, estadisticas_trimestres: estTrim = 0 } = avisos
+  const total = firmas + hallazgos + solicitudes + capacitaciones + estMes + estTrim
 
   const elegir = (ruta: string) => () => {
     setAbierto(false)
@@ -48,6 +48,17 @@ export function Campana({ avisos, resuelve = false }: { avisos: Avisos; resuelve
               {nuevas > 0
                 ? `${nuevas === 1 ? 'Se agregó 1 capacitación nueva' : `Se agregaron ${nuevas} capacitaciones nuevas`} · tienes ${capacitaciones === 1 ? '1 pendiente' : `${capacitaciones} pendientes`}`
                 : `Tienes ${capacitaciones === 1 ? '1 capacitación pendiente' : `${capacitaciones} capacitaciones pendientes`}`}
+            </button>
+          )}
+          {/* Estadísticas (03/12/2026): mensual (1era parte del mes anterior) y trimestral (2da parte del último trimestre cerrado). */}
+          {estMes > 0 && (
+            <button type="button" role="menuitem" onClick={elegir('/estadisticas')}>
+              <LineChart size={18} aria-hidden="true" /> {estMes === 1 ? 'Falta llenar las estadísticas del mes pasado' : `Faltan las estadísticas del mes pasado en ${estMes} sedes`}
+            </button>
+          )}
+          {estTrim > 0 && (
+            <button type="button" role="menuitem" onClick={elegir('/estadisticas')}>
+              <LineChart size={18} aria-hidden="true" /> {estTrim === 1 ? 'Falta el análisis trimestral de estadísticas' : `Falta el análisis trimestral de estadísticas en ${estTrim} sedes`}
             </button>
           )}
           {firmas > 0 && (

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 
 /** Lo que espera a la persona: planes de acción a su cargo, firmas pendientes, solicitudes de cambio y capacitaciones (01/12/2026). */
-export type Avisos = { hallazgos: number; firmas: number; solicitudes: number; capacitaciones: number; capacitaciones_nuevas: number }
-const NADA: Avisos = { hallazgos: 0, firmas: 0, solicitudes: 0, capacitaciones: 0, capacitaciones_nuevas: 0 }
+// Estadísticas (03/12/2026): sedes que puedo llenar con el mes anterior sin llenar o el último trimestre cerrado sin su análisis.
+export type Avisos = { hallazgos: number; firmas: number; solicitudes: number; capacitaciones: number; capacitaciones_nuevas: number; estadisticas_meses: number; estadisticas_trimestres: number }
+const NADA: Avisos = { hallazgos: 0, firmas: 0, solicitudes: 0, capacitaciones: 0, capacitaciones_nuevas: 0, estadisticas_meses: 0, estadisticas_trimestres: 0 }
 const CADA_MS = 120_000
 
 /**
