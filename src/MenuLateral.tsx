@@ -149,8 +149,8 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
               <UsersRound size={18} aria-hidden="true" /> Equipo de SST
             </button>
           )}
-          {/* Documentos (01/12/2026), debajo de Equipo de SST: administradores y gestores. */}
-          {perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '') && (
+          {/* Documentos (01/12/2026), debajo de Equipo de SST. Desde el 03/12/2026 todos: cada uno ve lo que le toca. */}
+          {perfil.empresaId && (
             <button type="button" onClick={ir_('/documentos')} {...aqui(ruta[0] === 'documentos')}>
               <FileText size={18} aria-hidden="true" /> Documentos
             </button>

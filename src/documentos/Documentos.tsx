@@ -1,11 +1,12 @@
-import { Download, FileText, Globe, Lock, Pencil, Plus, QrCode, Settings, Tags, Trash2 } from 'lucide-react'
+import { Download, FileText, Globe, Lock, Pencil, Plus, QrCode, Settings, Tags, Trash2, Users } from 'lucide-react'
+import { codigoRolPropio, ETIQUETAS, leerRolesPropios, type RolPropio } from '../usuarios/datos'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Aviso, Campo, Seccion } from '../empresas/campos'
 import { Ventana } from '../inspecciones/Ventana'
 import type { Perfil } from '../sesion'
 import './documentos.css'
 import {
-  type Acceso, type Clase, type DatosDocumento, type Documento, type Gestor, MAXIMO_BYTES, borrarClase, darEdicion, descargarPdf,
+  type Acceso, type Clase, type DatosDocumento, type Documento, type Gestor, GRUPOS_CUENTA, MAXIMO_BYTES, borrarClase, darEdicion, descargarPdf,
   direccionQr, eliminarDocumento, estadoVencimiento, fechaPeru, guardarClase, guardarDocumento, hoyLima, leerClases, leerDocumentos,
   leerGestores, miAcceso, tokenQr,
 } from './datos'
@@ -14,6 +15,15 @@ import {
 export const veDocumentos = (p: Perfil) => ['admin_empresa', 'admin_sede', 'gestor'].includes(p.rolCodigo ?? '')
 
 const TEXTO_VENCE = { no_aplica: 'No aplica', vigente: '', por_vencer: 'Por vencer', vencido: 'Vencido' } as const
+
+/** Grupos con los que se puede compartir (03/12/2026): tipos de cuenta, roles de siempre y roles propios de la empresa. */
+export function gruposDe(roles: RolPropio[]) {
+  return [
+    ...GRUPOS_CUENTA.map((g) => ({ codigo: g.codigo as string, titulo: g.titulo as string })),
+    ...ETIQUETAS.map((e) => ({ codigo: e.codigo as string, titulo: e.titulo as string })),
+    ...roles.map((r) => ({ codigo: codigoRolPropio(r.id), titulo: r.nombre })),
+  ]
+}
 
 /**
  * Documentos (pedido del dueño, 01/12/2026), debajo de «Equipo de SST». Lista de documentos aprobados de la empresa.
@@ -31,13 +41,15 @@ export function Documentos({ perfil, online }: { perfil: Perfil; online: boolean
   const [abierto, setAbierto] = useState<Documento | null>(null)
   const [editando, setEditando] = useState<Documento | 'nuevo' | null>(null)
   const [ventana, setVentana] = useState<'clases' | 'permisos' | 'qr' | null>(null)
+  const [roles, setRoles] = useState<RolPropio[]>([])
 
   const cargar = useCallback(() => {
     Promise.all([miAcceso(), leerDocumentos(), leerClases()]).then(
       ([a, d, c]) => (setAcceso(a), setDocs(d), setClases(c), setError(null)),
       (e) => setError((e as Error).message),
     )
-  }, [])
+    if (perfil.empresaId) leerRolesPropios(perfil.empresaId).then(setRoles, () => {})
+  }, [perfil.empresaId])
   useEffect(() => {
     if (online) cargar() // eslint-disable-line react-hooks/set-state-in-effect
   }, [online, cargar])
@@ -46,6 +58,8 @@ export function Documentos({ perfil, online }: { perfil: Perfil; online: boolean
     const m = new Map(clases.map((c) => [c.id, c.nombre]))
     return (id: string) => m.get(id) ?? '—'
   }, [clases])
+  const grupos = useMemo(() => gruposDe(roles), [roles])
+  const nombresGrupos = (codigos: string[]) => codigos.map((c) => grupos.find((g) => g.codigo === c)?.titulo ?? 'Rol').join(', ')
   const visibles = useMemo(() => {
     const t = buscar.trim().toLowerCase()
     return (docs ?? []).filter(
@@ -148,7 +162,9 @@ export function Documentos({ perfil, online }: { perfil: Perfil; online: boolean
                               {d.nombre}
                             </button>
                             <small className="doc-sub">
-                              {nombreClase(d.clase_id)} · {d.publico ? <><Globe size={12} aria-hidden="true" /> Público</> : <><Lock size={12} aria-hidden="true" /> Privado</>}
+                              {nombreClase(d.clase_id)} · {d.publico ? <><Globe size={12} aria-hidden="true" /> Público</>
+                                : d.compartido_con.length ? <><Users size={12} aria-hidden="true" /> Compartido con: {nombresGrupos(d.compartido_con)}</>
+                                : <><Lock size={12} aria-hidden="true" /> Privado</>}
                             </small>
                           </td>
                           <td>{d.version}</td>
@@ -173,6 +189,7 @@ export function Documentos({ perfil, online }: { perfil: Perfil; online: boolean
         <DetalleDocumento
           doc={abierto}
           clase={nombreClase(abierto.clase_id)}
+          grupos={nombresGrupos(abierto.compartido_con)}
           edito={edito}
           onEditar={() => (setEditando(abierto), setAbierto(null))}
           onEliminado={() => listo(`Se eliminó «${abierto.nombre}».`)}
@@ -184,6 +201,7 @@ export function Documentos({ perfil, online }: { perfil: Perfil; online: boolean
           empresaId={perfil.empresaId}
           doc={editando === 'nuevo' ? null : editando}
           clases={clases}
+          grupos={grupos}
           onGuardado={(texto) => listo(texto)}
           onCerrar={() => setEditando(null)}
         />
@@ -196,8 +214,8 @@ export function Documentos({ perfil, online }: { perfil: Perfil; online: boolean
 }
 
 /** Al hacer clic en un documento: descargar en PDF o editar (y eliminar, para quien edita). */
-function DetalleDocumento({ doc, clase, edito, onEditar, onEliminado, onCerrar }: {
-  doc: Documento; clase: string; edito: boolean; onEditar: () => void; onEliminado: () => void; onCerrar: () => void
+function DetalleDocumento({ doc, clase, grupos, edito, onEditar, onEliminado, onCerrar }: {
+  doc: Documento; clase: string; grupos: string; edito: boolean; onEditar: () => void; onEliminado: () => void; onCerrar: () => void
 }) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -223,7 +241,7 @@ function DetalleDocumento({ doc, clase, edito, onEditar, onEliminado, onCerrar }
         <div><dt>Versión</dt><dd>{doc.version}</dd></div>
         <div><dt>Aprobación</dt><dd>{fechaPeru(doc.aprobado_el)}</dd></div>
         <div><dt>Vencimiento</dt><dd>{doc.vence_el ? fechaPeru(doc.vence_el) : 'No aplica'}</dd></div>
-        <div><dt>Visibilidad</dt><dd>{doc.publico ? 'Público (se ve con el QR general)' : 'Privado'}</dd></div>
+        <div><dt>Visibilidad</dt><dd>{doc.publico ? 'Público (se ve con el QR general)' : doc.compartido_con.length ? `Compartido con: ${grupos} (solo ver)` : 'Privado'}</dd></div>
       </dl>
       <Aviso>{error}</Aviso>
       {confirmar ? (
@@ -260,15 +278,17 @@ function DetalleDocumento({ doc, clase, edito, onEditar, onEliminado, onCerrar }
 type ModoArchivo = 'mantener' | 'actualizar' | 'nueva'
 
 /** Agregar o editar: datos, vencimiento, público o privado y el PDF (actualizar el vigente o reemplazar por una versión nueva). */
-function FormDocumento({ empresaId, doc, clases, onGuardado, onCerrar }: {
-  empresaId: string; doc: Documento | null; clases: Clase[]; onGuardado: (texto: string) => void; onCerrar: () => void
+function FormDocumento({ empresaId, doc, clases, grupos, onGuardado, onCerrar }: {
+  empresaId: string; doc: Documento | null; clases: Clase[]; grupos: { codigo: string; titulo: string }[]; onGuardado: (texto: string) => void; onCerrar: () => void
 }) {
   const [d, setD] = useState<DatosDocumento>(() =>
     doc
-      ? { id: doc.id, clase_id: doc.clase_id, codigo: doc.codigo, nombre: doc.nombre, version: doc.version, aprobado_el: doc.aprobado_el, vence_el: doc.vence_el, publico: doc.publico }
-      : { id: crypto.randomUUID(), clase_id: clases.length === 1 ? clases[0].id : '', codigo: '', nombre: '', version: '1', aprobado_el: hoyLima(), vence_el: null, publico: false },
+      ? { id: doc.id, clase_id: doc.clase_id, codigo: doc.codigo, nombre: doc.nombre, version: doc.version, aprobado_el: doc.aprobado_el, vence_el: doc.vence_el, publico: doc.publico, compartido_con: doc.compartido_con }
+      : { id: crypto.randomUUID(), clase_id: clases.length === 1 ? clases[0].id : '', codigo: '', nombre: '', version: '1', aprobado_el: hoyLima(), vence_el: null, publico: false, compartido_con: [] },
   )
   const [vence, setVence] = useState(Boolean(doc?.vence_el))
+  // Visibilidad (03/12/2026): privado, compartido con grupos o público.
+  const [visible, setVisible] = useState<'privado' | 'grupos' | 'publico'>(doc?.publico ? 'publico' : doc?.compartido_con.length ? 'grupos' : 'privado')
   const [modo, setModo] = useState<ModoArchivo>(doc ? 'mantener' : 'nueva')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -289,9 +309,10 @@ function FormDocumento({ empresaId, doc, clases, onGuardado, onCerrar }: {
     if (modo !== 'mantener' && !archivo) return setError('Elige el PDF.')
     if (archivo && archivo.size > MAXIMO_BYTES) return setError('El PDF pesa más de 20 MB.')
     if (doc && modo === 'nueva' && d.version.trim() === doc.version.trim()) return setError('Una versión nueva necesita otro número de versión.')
+    if (visible === 'grupos' && !d.compartido_con.length) return setError('Elige al menos un grupo con quien compartirlo.')
     setOcupado(true)
     try {
-      await guardarDocumento(empresaId, { ...d, vence_el: vence ? d.vence_el : null }, modo === 'mantener' ? null : archivo)
+      await guardarDocumento(empresaId, { ...d, vence_el: vence ? d.vence_el : null, publico: visible === 'publico', compartido_con: visible === 'grupos' ? d.compartido_con : [] }, modo === 'mantener' ? null : archivo)
       onGuardado(!doc ? `Se agregó «${d.nombre.trim()}».` : modo === 'nueva' ? `«${d.nombre.trim()}» pasó a la versión ${d.version.trim()}.` : `Se guardó «${d.nombre.trim()}».`)
     } catch (e) {
       setError((e as Error).message)
@@ -351,8 +372,20 @@ function FormDocumento({ empresaId, doc, clases, onGuardado, onCerrar }: {
 
         <fieldset className="doc-modo">
           <legend>Visibilidad</legend>
-          <label><input type="radio" name="publico" checked={!d.publico} onChange={() => cambiar('publico', false)} /> <Lock size={14} aria-hidden="true" /> Privado: solo administradores y gestores</label>
-          <label><input type="radio" name="publico" checked={d.publico} onChange={() => cambiar('publico', true)} /> <Globe size={14} aria-hidden="true" /> Público: cualquiera lo ve con el QR general (sin descargar)</label>
+          <label><input type="radio" name="publico" checked={visible === 'privado'} onChange={() => setVisible('privado')} /> <Lock size={14} aria-hidden="true" /> Privado: solo administradores y gestores</label>
+          <label><input type="radio" name="publico" checked={visible === 'grupos'} onChange={() => setVisible('grupos')} /> <Users size={14} aria-hidden="true" /> Compartido con grupos: lo ven (sin descargar) las personas de los grupos que marques</label>
+          {visible === 'grupos' && (
+            <div className="doc-grupos">
+              {grupos.map((g) => (
+                <label key={g.codigo} className="doc-check">
+                  <input type="checkbox" checked={d.compartido_con.includes(g.codigo)}
+                    onChange={(e) => cambiar('compartido_con', e.target.checked ? [...d.compartido_con, g.codigo] : d.compartido_con.filter((x) => x !== g.codigo))} />
+                  {g.titulo}
+                </label>
+              ))}
+            </div>
+          )}
+          <label><input type="radio" name="publico" checked={visible === 'publico'} onChange={() => setVisible('publico')} /> <Globe size={14} aria-hidden="true" /> Público: cualquiera lo ve con el QR general (sin descargar)</label>
         </fieldset>
 
         <Aviso>{error}</Aviso>

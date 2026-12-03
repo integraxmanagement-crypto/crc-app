@@ -14,11 +14,24 @@ export type Documento = {
   aprobado_el: string
   vence_el: string | null
   publico: boolean
+  compartido_con: string[] // grupos con los que se comparte (03/12/2026): roles adicionales y «cuenta:<tipo>»
   archivo_ruta: string
   archivo_bytes: number
   actualizado_en: string
 }
 export type Acceso = { veo: boolean; edito: boolean; general: boolean }
+/** Tipos de cuenta con los que se puede compartir un documento (además de los roles adicionales). */
+export const GRUPOS_CUENTA = [
+  { codigo: 'cuenta:gestor', titulo: 'Gestores' },
+  { codigo: 'cuenta:usuario_gestor', titulo: 'Usuarios gestores' },
+  { codigo: 'cuenta:usuario', titulo: 'Usuarios' },
+] as const
+/** Lee el PDF para verlo en pantalla (quien solo puede ver, sin descargar). */
+export async function bytesDelPdf(d: Documento): Promise<ArrayBuffer> {
+  const { data, error } = await db().storage.from('documentos').download(d.archivo_ruta)
+  if (error || !data) throw new Error(mensaje(error) || 'No se pudo abrir el documento.')
+  return data.arrayBuffer()
+}
 export type Gestor = { persona_id: string; apellidos_nombres: string; puede_editar: boolean }
 export type DatosDocumento = Omit<Documento, 'archivo_ruta' | 'archivo_bytes' | 'actualizado_en'>
 
@@ -32,7 +45,7 @@ export async function leerClases(): Promise<Clase[]> {
 
 export async function leerDocumentos(): Promise<Documento[]> {
   const { data, error } = await conLimite(
-    db().from('documentos').select('id, clase_id, codigo, nombre, version, aprobado_el, vence_el, publico, archivo_ruta, archivo_bytes, actualizado_en').order('codigo'),
+    db().from('documentos').select('id, clase_id, codigo, nombre, version, aprobado_el, vence_el, publico, compartido_con, archivo_ruta, archivo_bytes, actualizado_en').order('codigo'),
   )
   if (error) throw new Error(mensaje(error))
   return data as Documento[]
