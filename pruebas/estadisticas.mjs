@@ -91,6 +91,15 @@ const leida = (await s.GESTOR_C2.from('est_config').select('estandar, columnas')
 comprobar('El general la guarda y los demás la leen', !r.error && leida?.estandar === 'ansi' && leida.columnas.includes('leves'), r.error?.message)
 comprobar('Otra empresa no la lee', ((await s.ADMIN_A.from('est_config').select('estandar').eq('empresa_id', EMPRESA)).data ?? []).length === 0)
 
+console.log('\n── 6b. Datos del formato del registro (código, versión, fecha de aprobación)')
+const fmtR = (n, d) => s[n].rpc('est_guardar_formato', { p_datos: d })
+comprobar('El admin de sede no los cambia', NEGADO(await fmtR('ADMSEDE_C1', { mensual_codigo: 'X' })))
+comprobar('Una fecha mala se rechaza', Boolean((await fmtR('ADMIN_C', { mensual_aprobado: '2026-02-31' })).error))
+comprobar('Un código de más de 40 letras se rechaza', Boolean((await fmtR('ADMIN_C', { mensual_codigo: 'C'.repeat(41) })).error))
+r = await fmtR('ADMIN_C', { mensual_codigo: 'REG-SST-ES-01', mensual_version: '02', mensual_aprobado: '2026-01-15', trimestral_codigo: 'REG-SST-ES-02', trimestral_version: '01', trimestral_aprobado: '2026-01-15' })
+const fl = (await s.GESTOR_C2.from('est_config').select('estandar, mensual_codigo, trimestral_aprobado').eq('empresa_id', EMPRESA)).data?.[0]
+comprobar('El general los guarda, la fórmula se mantiene y los gestores los leen', !r.error && fl?.mensual_codigo === 'REG-SST-ES-01' && fl.trimestral_aprobado === '2026-01-15' && fl.estandar === 'ansi', r.error?.message)
+
 console.log('\n── 7. Objetivos')
 const obj = (n, sede, d) => s[n].rpc('est_guardar_objetivo', { p_sede: sede, p_anio: A, p_datos: d })
 r = await obj('ADMSEDE_C1', S1, { modo: 'porcentaje', porcentaje: '10' })
@@ -128,6 +137,7 @@ for (const sede of [S1, S2]) for (let m = 1; m <= 3; m++) await s.ADMIN_C.rpc('e
 if (creadoAnt) await s.ADMIN_C.rpc('est_borrar_mes', { p_sede: S1, p_anio: ant.getFullYear(), p_mes: ant.getMonth() + 1 })
 for (const sede of [S1, S2, null]) await s.ADMIN_C.rpc('est_guardar_objetivo', { p_sede: sede, p_anio: A, p_datos: { modo: 'ninguno' } })
 await s.ADMIN_C.rpc('est_guardar_config', { p_estandar: 'peru', p_columnas: ['incapacitantes', 'mortales', 'dias_anteriores'] })
+await s.ADMIN_C.rpc('est_guardar_formato', { p_datos: {} })
 comprobar('El usuario no puede borrar meses', NEGADO(await s.USUARIO_C1.rpc('est_borrar_mes', { p_sede: S1, p_anio: A, p_mes: 1 })))
 comprobar('Se borran los meses de prueba', (await filas('ADMIN_C', 'est_meses')).length === 0)
 comprobar('Se borran los objetivos de prueba', (await filas('ADMIN_C', 'est_objetivos')).length === 0)

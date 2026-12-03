@@ -25,6 +25,18 @@ export type Objetivo = {
   ia_obj: number | null
   porcentaje: number | null
 }
+/** Código, versión y fecha de aprobación de cada hoja del registro (03/12/2026); los llena el administrador general en el engranaje. */
+export type Formato = {
+  mensual_codigo: string
+  mensual_version: string
+  mensual_aprobado: string | null
+  trimestral_codigo: string
+  trimestral_version: string
+  trimestral_aprobado: string | null
+}
+export const FORMATO_VACIO: Formato = { mensual_codigo: '', mensual_version: '', mensual_aprobado: null, trimestral_codigo: '', trimestral_version: '', trimestral_aprobado: null }
+/** ¿Falta algo del formato de esa hoja? */
+export const faltaFormato = (f: Formato, hoja: 'mensual' | 'trimestral') => !f[`${hoja}_codigo`] || !f[`${hoja}_version`] || !f[`${hoja}_aprobado`]
 export type Gestor = { persona_id: string; nombre: string; puede: boolean }
 
 async function leer<T>(q: PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>): Promise<T> {
@@ -37,10 +49,13 @@ const num = (x: unknown) => (x === null || x === undefined ? null : Number(x))
 
 export const leerAcceso = () => rpc<Acceso>('est_mi_acceso', {})
 
-export async function leerConfig(empresaId: string): Promise<Config> {
-  const filas = await leer<{ estandar: Config['estandar']; columnas: Config['columnas'] }[]>(
-    db().from('est_config').select('estandar, columnas').eq('empresa_id', empresaId))
-  return filas[0] ?? CONFIG_INICIAL
+export async function leerConfig(empresaId: string): Promise<{ config: Config; formato: Formato }> {
+  const filas = await leer<(Config & Formato)[]>(db().from('est_config')
+    .select('estandar, columnas, mensual_codigo, mensual_version, mensual_aprobado, trimestral_codigo, trimestral_version, trimestral_aprobado').eq('empresa_id', empresaId))
+  const f = filas[0]
+  if (!f) return { config: CONFIG_INICIAL, formato: FORMATO_VACIO }
+  const { estandar, columnas, ...formato } = f
+  return { config: { estandar, columnas }, formato }
 }
 
 /** Meses de los años pedidos (el año y el anterior, para los objetivos por %). */
@@ -66,6 +81,7 @@ export const borrarMes = (sede: string, anio: number, mes: number) => rpc<null>(
 export const guardarTrimestre = (sede: string, anio: number, trimestre: number, datos: Omit<Trimestre, 'sede_id' | 'anio' | 'trimestre'>) =>
   rpc<null>('est_guardar_trimestre', { p_sede: sede, p_anio: anio, p_trimestre: trimestre, p_datos: datos })
 export const guardarConfig = (cfg: Config) => rpc<null>('est_guardar_config', { p_estandar: cfg.estandar, p_columnas: cfg.columnas })
+export const guardarFormato = (f: Formato) => rpc<null>('est_guardar_formato', { p_datos: f })
 export const guardarObjetivo = (sede: string | null, anio: number, datos: { modo: 'manual' | 'porcentaje' | 'ninguno'; if?: string; ig?: string; ia?: string; porcentaje?: string }) =>
   rpc<null>('est_guardar_objetivo', { p_sede: sede, p_anio: anio, p_datos: datos })
 export const leerGestores = (sede: string) => rpc<Gestor[]>('est_gestores', { p_sede: sede })

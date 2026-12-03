@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import { COLUMNAS, ESTANDARES, MESES, type Config, type FilaAnio, entero, fmt, tasaIncidencia, trimestresHasta } from './calculo'
-import type { Trimestre } from './datos'
+import type { Formato, Trimestre } from './datos'
 
 /**
  * Las dos hojas del registro de estadísticas para el PDF (como el Excel del dueño, con las fórmulas corregidas):
@@ -17,21 +17,27 @@ type Props = {
   config: Config
   trimestres: Trimestre[] // de la sede elegida (vacío para «Toda la empresa»)
   esEmpresa: boolean
+  formato: Formato
 }
 
 const TRIM = ['Primer trimestre (enero a marzo)', 'Segundo trimestre (abril a junio)', 'Tercer trimestre (julio a septiembre)', 'Cuarto trimestre (octubre a diciembre)']
 
-export const HojasPdf = forwardRef<HTMLDivElement, Props>(function HojasPdf({ empresa, ruc, sede, anio, hasta, filas, config, trimestres, esEmpresa }, ref) {
+export const HojasPdf = forwardRef<HTMLDivElement, Props>(function HojasPdf({ empresa, ruc, sede, anio, hasta, filas, config, trimestres, esEmpresa, formato }, ref) {
   const visibles = filas.slice(0, hasta)
   const tot = visibles[visibles.length - 1]
-  const cab = (
+  const fecha = (d: string | null) => (d ? d.split('-').reverse().join('/') : '')
+  const cab = (hoja: 'mensual' | 'trimestral') => (
     <table className="est-hoja-cab">
       <tbody>
         <tr>
-          <th>Razón social</th><td>{empresa}</td><th>RUC</th><td>{ruc}</td>
+          <th>Código</th><td>{formato[`${hoja}_codigo`]}</td><th>Versión</th><td>{formato[`${hoja}_version`]}</td>
+          <th>Fecha de aprobación</th><td>{fecha(formato[`${hoja}_aprobado`])}</td>
         </tr>
         <tr>
-          <th>Sede</th><td>{sede}</td><th>Año</th><td>{anio}</td>
+          <th>Razón social</th><td colSpan={3}>{empresa}</td><th>RUC</th><td>{ruc}</td>
+        </tr>
+        <tr>
+          <th>Sede</th><td colSpan={3}>{sede}</td><th>Año</th><td>{anio}</td>
         </tr>
       </tbody>
     </table>
@@ -43,7 +49,7 @@ export const HojasPdf = forwardRef<HTMLDivElement, Props>(function HojasPdf({ em
       <section className="est-hoja">
         <h2>REGISTRO DE ESTADÍSTICAS DE SEGURIDAD Y SALUD EN EL TRABAJO · PRIMERA PARTE</h2>
         <p className="est-hoja-sub">Enero a {MESES[hasta - 1].toLowerCase()} de {anio}</p>
-        {cab}
+        {cab('mensual')}
         <table className="est-hoja-tabla">
           <thead>
             <tr>
@@ -114,7 +120,7 @@ export const HojasPdf = forwardRef<HTMLDivElement, Props>(function HojasPdf({ em
       <section className="est-hoja">
         <h2>REGISTRO DE ESTADÍSTICAS DE SEGURIDAD Y SALUD EN EL TRABAJO · SEGUNDA PARTE</h2>
         <p className="est-hoja-sub">Análisis trimestral hasta {MESES[hasta - 1].toLowerCase()} de {anio}</p>
-        {cab}
+        {cab('trimestral')}
         {esEmpresa ? (
           <p className="est-hoja-vacio">La segunda parte se llena por sede. Elige una sede para ver su análisis trimestral.</p>
         ) : !nT ? (

@@ -10,9 +10,9 @@ import {
 } from './calculo'
 import {
   type Acceso, type FilaMes, type Gestor, type Objetivo, type Trimestre, darEdicion, guardarConfig, guardarMes, guardarObjetivo,
-  guardarTrimestre, leerAcceso, leerConfig, leerGestores, leerMeses, leerObjetivos, leerTrimestres,
+  type Formato, FORMATO_VACIO, faltaFormato, guardarFormato, guardarTrimestre, leerAcceso, leerConfig, leerGestores, leerMeses, leerObjetivos, leerTrimestres,
 } from './datos'
-import { Barras, Lineas } from './Graficos'
+import { Barras, type LineaObjetivo, Lineas, type Serie } from './Graficos'
 import { HojasPdf } from './Hoja'
 import { pdfDeHojas } from './pdf'
 import './estadisticas.css'
@@ -45,22 +45,23 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
   const [pestana, setPestana] = useState<Pestana>('indicadores')
   const [acceso, setAcceso] = useState<Acceso | null>(null)
   const [config, setConfig] = useState<Config>(CONFIG_INICIAL)
+  const [formato, setFormato] = useState<Formato>(FORMATO_VACIO)
   const [meses, setMeses] = useState<FilaMes[] | null>(null)
   const [trimestres, setTrimestres] = useState<Trimestre[]>([])
   const [objetivos, setObjetivos] = useState<Objetivo[]>([])
   const [empresa, setEmpresa] = useState({ razon: perfil.empresa ?? '', ruc: '' })
   const [error, setError] = useState<string | null>(null)
   const [ventana, setVentana] = useState<null | 'config' | 'objetivos' | 'permisos' | 'pdf' | { mes: number } | { trimestre: number }>(null)
-  const [comparar, setComparar] = useState(false)
+  const [compara, setCompara] = useState<number | null>(null)
 
   const cargar = useCallback(async () => {
     try {
-      const [a, c, m, t, o] = await Promise.all([leerAcceso(), leerConfig(empresaId), leerMeses(empresaId, [anio, anio - 1]), leerTrimestres(empresaId, anio), leerObjetivos(empresaId, anio)])
-      setAcceso(a); setConfig(c); setMeses(m); setTrimestres(t); setObjetivos(o); setError(null)
+      const [a, c, m, t, o] = await Promise.all([leerAcceso(), leerConfig(empresaId), leerMeses(empresaId, [...new Set([anio, anio - 1, ...(compara ? [compara] : [])])]), leerTrimestres(empresaId, anio), leerObjetivos(empresaId, anio)])
+      setAcceso(a); setConfig(c.config); setFormato(c.formato); setMeses(m); setTrimestres(t); setObjetivos(o); setError(null)
     } catch (e) {
       setError((e as Error).message)
     }
-  }, [empresaId, anio])
+  }, [empresaId, anio, compara])
   useEffect(() => {
     if (online) void cargar()
   }, [online, cargar])
@@ -79,7 +80,7 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
   }, [meses, idsSedes])
   const anioDe = useCallback((a: number, ids = idsSedes) => [...Array(12).keys()].map((i) => delMes(a, i + 1, ids)), [delMes, idsSedes])
   const filas = useMemo(() => filasDelAnio(anioDe(anio), config), [anioDe, anio, config])
-  const filasAnt = useMemo(() => filasDelAnio(anioDe(anio - 1), config), [anioDe, anio, config])
+  const filasComp = useMemo(() => (compara ? filasDelAnio(anioDe(compara), config) : null), [anioDe, compara, config])
 
   // Objetivo del alcance: el de la sede (escrito o % sobre su año anterior) o el de la empresa (escrito o calculado de las sedes).
   const objetivoDe = useCallback((s: string): Indices | null => {
@@ -137,7 +138,7 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
       <div className="est-filtros">
         <label>
           Año
-          <select value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+          <select value={anio} onChange={(e) => (setAnio(Number(e.target.value)), setCompara(null))}>
             {anios.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
@@ -165,9 +166,9 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
           </div>
           <div className="pestana-panel" id="est-pest-panel" role="tabpanel" aria-labelledby={`est-pest-${pestana}`}>
             {pestana === 'indicadores' && (
-              <Indicadores filas={filas} filasAnt={filasAnt} anio={anio} objetivo={objetivo} comparar={comparar} setComparar={setComparar} />
+              <Indicadores filas={filas} filasComp={filasComp} anio={anio} objetivo={objetivo} compara={compara} setCompara={setCompara} />
             )}
-            {pestana === 'accidentes' && <Accidentes filas={filas} anio={anio} />}
+            {pestana === 'accidentes' && <Accidentes filas={filas} filasComp={filasComp} anio={anio} compara={compara} setCompara={setCompara} />}
             {pestana === 'registro' && (
               <Registro filas={filas} mesesHabiles={mesesHabiles} puede={puedeLlenar} porSede={sede !== TODAS} onLlenar={(mes) => setVentana({ mes })} />
             )}
@@ -179,7 +180,7 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
         </>
       )}
 
-      {ventana === 'config' && <VentanaConfig config={config} onCerrar={() => setVentana(null)} onGuardado={() => (setVentana(null), void cargar())} />}
+      {ventana === 'config' && <VentanaConfig config={config} formato={formato} onCerrar={() => setVentana(null)} onGuardado={() => (setVentana(null), void cargar())} />}
       {ventana === 'objetivos' && acceso && (
         <VentanaObjetivos anio={anio} general={acceso.general} sedes={sedes.filter((s) => acceso.administrar.includes(s.id))} objetivos={objetivos}
           onCerrar={() => setVentana(null)} onGuardado={() => void cargar()} />
@@ -188,9 +189,9 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
         <VentanaPermisos sedes={sedes.filter((s) => acceso.administrar.includes(s.id))} onCerrar={() => setVentana(null)} onCambio={() => void cargar()} />
       )}
       {ventana === 'pdf' && (
-        <VentanaPdf mesesHabiles={mesesHabiles} enCurso={anio === hoy.anio} onCerrar={() => setVentana(null)}
+        <VentanaPdf formato={formato} general={Boolean(acceso?.general)} mesesHabiles={mesesHabiles} enCurso={anio === hoy.anio} onCerrar={() => setVentana(null)}
           hojas={(hasta) => (
-            <HojasPdf empresa={empresa.razon} ruc={empresa.ruc} sede={nombreSede} anio={anio} hasta={hasta} filas={filas} config={config}
+            <HojasPdf empresa={empresa.razon} ruc={empresa.ruc} sede={nombreSede} anio={anio} hasta={hasta} filas={filas} config={config} formato={formato}
               trimestres={trimestres.filter((t) => t.sede_id === sede)} esEmpresa={sede === TODAS} />
           )}
           nombre={(hasta) => `Estadisticas SST ${nombreSede} ${MESES[hasta - 1]} ${anio}`} />
@@ -225,35 +226,80 @@ function Marco({ children, acciones }: { children: ReactNode; acciones?: ReactNo
 // ───── Pestañas ─────
 type FilaAnio = ReturnType<typeof filasDelAnio>[number]
 
-function Indicadores({ filas, filasAnt, anio, objetivo, comparar, setComparar }: {
-  filas: FilaAnio[]; filasAnt: FilaAnio[]; anio: number; objetivo: Indices | null; comparar: boolean; setComparar: (v: boolean) => void
+const INDICES = [
+  { k: 'if', nombre: 'Frecuencia (IF)', clase: 'serie-1' },
+  { k: 'ig', nombre: 'Gravedad (IG)', clase: 'serie-2' },
+  { k: 'ia', nombre: 'Accidentabilidad (IA)', clase: 'serie-3' },
+] as const
+type Marcas = Record<'if' | 'ig' | 'ia', boolean>
+
+/** Elegir el año con el que se compara (pedido del dueño, 03/12/2026): cualquiera de los 5 anteriores, o ninguno. */
+function CompararCon({ anio, compara, setCompara, hay }: { anio: number; compara: number | null; setCompara: (a: number | null) => void; hay: boolean }) {
+  return (
+    <label className="est-opciones">
+      <b>Comparar con</b>
+      <select value={compara ?? ''} onChange={(e) => setCompara(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">Ningún año</option>
+        {[1, 2, 3, 4, 5].map((k) => <option key={k} value={anio - k}>{anio - k}</option>)}
+      </select>
+      {compara !== null && !hay && <small className="nota">{compara} no tiene datos.</small>}
+    </label>
+  )
+}
+
+function Casilla({ marcado, onCambio, clase, texto, deshabilitada = false }: { marcado: boolean; onCambio: (v: boolean) => void; clase?: string; texto: string; deshabilitada?: boolean }) {
+  return (
+    <label>
+      <input type="checkbox" checked={marcado} disabled={deshabilitada} onChange={(e) => onCambio(e.target.checked)} />
+      {clase && <span className={`est-muestra ${clase}`} aria-hidden="true" />} {texto}
+    </label>
+  )
+}
+
+function Indicadores({ filas, filasComp, anio, objetivo, compara, setCompara }: {
+  filas: FilaAnio[]; filasComp: FilaAnio[] | null; anio: number; objetivo: Indices | null; compara: number | null; setCompara: (a: number | null) => void
 }) {
-  const hayAnt = filasAnt.some((f) => f.datos)
-  const serie = (k: keyof Indices) => {
-    const actual = { nombre: String(anio), clase: 'serie-1' as const, valores: filas.map((f) => (f.datos ? f.acum[k] : null)) }
-    return comparar && hayAnt ? [actual, { nombre: String(anio - 1), clase: 'serie-2' as const, valores: filasAnt.map((f) => (f.datos ? f.acum[k] : null)) }] : [actual]
-  }
+  // Un solo gráfico (pedido del dueño, 03/12/2026): se marcan los índices y los objetivos que se quieren ver, juntos o por separado.
+  const [ver, setVer] = useState<Marcas>({ if: true, ig: false, ia: false })
+  const [verObj, setVerObj] = useState<Marcas>({ if: true, ig: true, ia: true })
+  const hayComp = Boolean(filasComp?.some((f) => f.datos))
+  const elegidos = INDICES.filter((x) => ver[x.k])
+  const series: Serie[] = elegidos.flatMap((x) => [
+    { nombre: `${x.nombre} ${anio}`, clase: x.clase, valores: filas.map((f) => (f.datos ? f.acum[x.k] : null)) },
+    ...(filasComp && hayComp ? [{ nombre: `${x.nombre} ${compara}`, clase: x.clase, comparado: true, valores: filasComp.map((f) => (f.datos ? f.acum[x.k] : null)) }] : []),
+  ])
+  const objetivos: LineaObjetivo[] = elegidos.filter((x) => verObj[x.k] && objetivo?.[x.k] != null)
+    .map((x) => ({ nombre: `Objetivo ${x.k.toUpperCase()}`, valor: objetivo![x.k] as number, clase: x.clase }))
   const ultima = [...filas].reverse().find((f) => f.datos)
   return (
     <>
       <div className="est-resumen">
-        {(['if', 'ig', 'ia'] as const).map((k) => (
-          <div key={k} className="est-tarjeta">
-            <small>{{ if: 'Índice de frecuencia', ig: 'Índice de gravedad', ia: 'Índice de accidentabilidad' }[k]} acumulado</small>
-            <b>{fmt(ultima?.acum[k] ?? null)}</b>
-            <span>{objetivo?.[k] != null ? `Objetivo: ${fmt(objetivo[k])}` : 'Sin objetivo'}{ultima ? ` · hasta ${MESES[ultima.mes - 1].toLowerCase()}` : ''}</span>
+        {INDICES.map((x) => (
+          <div key={x.k} className="est-tarjeta">
+            <small>{{ if: 'Índice de frecuencia', ig: 'Índice de gravedad', ia: 'Índice de accidentabilidad' }[x.k]} acumulado</small>
+            <b>{fmt(ultima?.acum[x.k] ?? null)}</b>
+            <span>{objetivo?.[x.k] != null ? `Objetivo: ${fmt(objetivo[x.k])}` : 'Sin objetivo'}{ultima ? ` · hasta ${MESES[ultima.mes - 1].toLowerCase()}` : ''}</span>
           </div>
         ))}
       </div>
-      <label className="est-check">
-        <input type="checkbox" checked={comparar} disabled={!hayAnt} onChange={(e) => setComparar(e.target.checked)} />
-        Comparar con {anio - 1}{hayAnt ? '' : ' (sin datos)'}
-      </label>
-      <div className="est-graficos">
-        <Lineas titulo="Índice de frecuencia acumulado (IF)" series={serie('if')} objetivo={objetivo?.if} />
-        <Lineas titulo="Índice de gravedad acumulado (IG)" series={serie('ig')} objetivo={objetivo?.ig} />
-        <Lineas titulo="Índice de accidentabilidad acumulado (IA)" series={serie('ia')} objetivo={objetivo?.ia} />
+      <div className="est-opciones" role="group" aria-label="Índices que se ven en el gráfico">
+        <b>Índices</b>
+        {INDICES.map((x) => <Casilla key={x.k} marcado={ver[x.k]} onCambio={(v) => setVer((m) => ({ ...m, [x.k]: v }))} clase={x.clase} texto={x.nombre} />)}
       </div>
+      <div className="est-opciones" role="group" aria-label="Objetivos que se ven en el gráfico">
+        <b>Objetivos</b>
+        {INDICES.map((x) => (
+          <Casilla key={x.k} marcado={verObj[x.k]} onCambio={(v) => setVerObj((m) => ({ ...m, [x.k]: v }))} deshabilitada={objetivo?.[x.k] == null || !ver[x.k]}
+            texto={`${x.k.toUpperCase()}${objetivo?.[x.k] == null ? ' (sin objetivo)' : ''}`} />
+        ))}
+      </div>
+      <CompararCon anio={anio} compara={compara} setCompara={setCompara} hay={hayComp} />
+      <div className="est-graficos">
+        <Lineas titulo={`Índices acumulados por mes · ${anio}`} series={series} objetivos={objetivos} />
+      </div>
+      {elegidos.length > 1 && (
+        <p className="nota">Los índices tienen tamaños muy distintos (el de gravedad suele ser mucho mayor), así que comparten la misma escala. Pasa el dedo o el ratón por un mes para ver los valores exactos.</p>
+      )}
       <h2 className="est-subtitulo">Comparativo por mes</h2>
       <div className="est-tabla-caja">
         <table className="est-tabla">
@@ -280,21 +326,42 @@ function Indicadores({ filas, filasAnt, anio, objetivo, comparar, setComparar }:
   )
 }
 
-function Accidentes({ filas, anio }: { filas: FilaAnio[]; anio: number }) {
-  const v = (fn: (d: DatosMes) => number) => filas.map((f) => (f.datos ? fn(f.datos) : null))
+const EVENTOS = [
+  { k: 'accidentes', nombre: 'Accidentes', clase: 'serie-1', de: (d: DatosMes) => d.leves + d.incapacitantes + d.mortales },
+  { k: 'incidentes', nombre: 'Incidentes', clase: 'serie-2', de: (d: DatosMes) => d.incidentes },
+  { k: 'peligrosos', nombre: 'Incidentes peligrosos', clase: 'serie-3', de: (d: DatosMes) => d.incidentes_peligrosos },
+] as const
+
+function Accidentes({ filas, filasComp, anio, compara, setCompara }: {
+  filas: FilaAnio[]; filasComp: FilaAnio[] | null; anio: number; compara: number | null; setCompara: (a: number | null) => void
+}) {
+  // Se elige qué se ve (accidentes, incidentes, incidentes peligrosos) y con qué año se compara (pedido del dueño, 03/12/2026).
+  const [ver, setVer] = useState<Record<(typeof EVENTOS)[number]['k'], boolean>>({ accidentes: true, incidentes: true, peligrosos: true })
+  const hayComp = Boolean(filasComp?.some((f) => f.datos))
+  const v = (lista: FilaAnio[], fn: (d: DatosMes) => number) => lista.map((f) => (f.datos ? fn(f.datos) : null))
+  const conComp = (nombre: string, clase: Serie['clase'], fn: (d: DatosMes) => number): Serie[] => [
+    { nombre: `${nombre} ${anio}`, clase, valores: v(filas, fn) },
+    ...(filasComp && hayComp ? [{ nombre: `${nombre} ${compara}`, clase, comparado: true, valores: v(filasComp, fn) }] : []),
+  ]
+  const dias = (d: DatosMes) => d.dias_perdidos + d.dias_anteriores
   return (
-    <div className="est-graficos">
-      <Barras titulo={`Accidentes e incidentes por mes · ${anio}`} series={[
-        { nombre: 'Accidentes', clase: 'serie-1', valores: v((d) => d.leves + d.incapacitantes + d.mortales) },
-        { nombre: 'Incidentes', clase: 'serie-2', valores: v((d) => d.incidentes) },
-        { nombre: 'Incidentes peligrosos', clase: 'serie-3', valores: v((d) => d.incidentes_peligrosos) },
-      ]} />
-      <Barras titulo={`Accidentes por tipo · ${anio}`} series={[
-        { nombre: 'Leves', clase: 'serie-1', valores: v((d) => d.leves) },
-        { nombre: 'Incapacitantes', clase: 'serie-2', valores: v((d) => d.incapacitantes) },
-        { nombre: 'Mortales', clase: 'serie-3', valores: v((d) => d.mortales) },
-      ]} />
-    </div>
+    <>
+      <div className="est-opciones" role="group" aria-label="Qué se ve en el gráfico">
+        <b>Ver</b>
+        {EVENTOS.map((x) => <Casilla key={x.k} marcado={ver[x.k]} onCambio={(b) => setVer((m) => ({ ...m, [x.k]: b }))} clase={x.clase} texto={x.nombre} />)}
+      </div>
+      <CompararCon anio={anio} compara={compara} setCompara={setCompara} hay={hayComp} />
+      <div className="est-graficos">
+        <Barras titulo={`Accidentes e incidentes por mes · ${anio}`} series={EVENTOS.filter((x) => ver[x.k]).flatMap((x) => conComp(x.nombre, x.clase, x.de))} />
+        <Barras titulo={`Días de descanso médico por mes · ${anio}`} series={conComp('Días de descanso', 'serie-1', dias)} />
+        <p className="nota">Días de descanso médico: los días perdidos del mes más los de accidentes de años anteriores que siguen con descanso.</p>
+        <Barras titulo={`Accidentes por tipo · ${anio}`} series={[
+          { nombre: 'Leves', clase: 'serie-1', valores: v(filas, (d) => d.leves) },
+          { nombre: 'Incapacitantes', clase: 'serie-2', valores: v(filas, (d) => d.incapacitantes) },
+          { nombre: 'Mortales', clase: 'serie-3', valores: v(filas, (d) => d.mortales) },
+        ]} />
+      </div>
+    </>
   )
 }
 
@@ -480,13 +547,14 @@ function VentanaTrimestre({ titulo, actual, guardar, onCerrar, onGuardado }: {
   )
 }
 
-function VentanaConfig({ config, onCerrar, onGuardado }: { config: Config; onCerrar: () => void; onGuardado: () => void }) {
+function VentanaConfig({ config, formato, onCerrar, onGuardado }: { config: Config; formato: Formato; onCerrar: () => void; onGuardado: () => void }) {
+  const [f, setF] = useState<Formato>(formato)
   const [estandar, setEstandar] = useState<Estandar>(config.estandar)
   const [columnas, setColumnas] = useState<Columna[]>(config.columnas)
   const { guardando, error, correr } = useGuardar(onGuardado)
   return (
     <Ventana titulo="Configurar estadísticas" onCerrar={onCerrar}>
-      <form className="est-form" onSubmit={(e) => { e.preventDefault(); void correr(() => guardarConfig({ estandar, columnas })) }}>
+      <form className="est-form" onSubmit={(e) => { e.preventDefault(); void correr(async () => { await guardarConfig({ estandar, columnas }); await guardarFormato(f) }) }}>
         <fieldset>
           <legend>Fórmula predeterminada</legend>
           {(Object.keys(ESTANDARES) as Estandar[]).map((k) => (
@@ -507,6 +575,26 @@ function VentanaConfig({ config, onCerrar, onGuardado }: { config: Config; onCer
           ))}
           <p className="nota">Las horas propias y los días perdidos del mes siempre se consideran.</p>
         </fieldset>
+        {/* Datos del registro (03/12/2026): salen en el encabezado de cada hoja del PDF. */}
+        {(['mensual', 'trimestral'] as const).map((h) => (
+          <fieldset key={h}>
+            <legend>{h === 'mensual' ? 'Registro mensual (primera parte)' : 'Análisis trimestral (segunda parte)'}: datos del formato</legend>
+            <div className="est-campos">
+              <label>
+                Código
+                <input type="text" maxLength={40} value={f[`${h}_codigo`]} onChange={(e) => setF((x) => ({ ...x, [`${h}_codigo`]: e.target.value }))} />
+              </label>
+              <label>
+                Versión
+                <input type="text" maxLength={20} value={f[`${h}_version`]} onChange={(e) => setF((x) => ({ ...x, [`${h}_version`]: e.target.value }))} />
+              </label>
+              <label>
+                Fecha de aprobación
+                <input type="date" value={f[`${h}_aprobado`] ?? ''} onChange={(e) => setF((x) => ({ ...x, [`${h}_aprobado`]: e.target.value || null }))} />
+              </label>
+            </div>
+          </fieldset>
+        ))}
         <Aviso>{error}</Aviso>
         <div className="doc-botones">
           <button className="btn" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
@@ -630,14 +718,15 @@ function VentanaPermisos({ sedes, onCerrar, onCambio }: { sedes: { id: string; n
   )
 }
 
-function VentanaPdf({ mesesHabiles, enCurso, hojas, nombre, onCerrar }: {
-  mesesHabiles: number; enCurso: boolean; hojas: (hasta: number) => ReactNode; nombre: (hasta: number) => string; onCerrar: () => void
+function VentanaPdf({ formato, general, mesesHabiles, enCurso, hojas, nombre, onCerrar }: {
+  formato: Formato; general: boolean; mesesHabiles: number; enCurso: boolean; hojas: (hasta: number) => ReactNode; nombre: (hasta: number) => string; onCerrar: () => void
 }) {
   // Por defecto el último mes ya cerrado (en el año en curso, el mes pasado).
   const [hasta, setHasta] = useState(Math.max(1, mesesHabiles === 12 && !enCurso ? 12 : mesesHabiles - 1))
   const [armando, setArmando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const caja = useRef<HTMLDivElement>(null)
+  const faltan = [faltaFormato(formato, 'mensual') && 'el registro mensual (hoja 1)', faltaFormato(formato, 'trimestral') && 'el análisis trimestral (hoja 2)'].filter(Boolean) as string[]
   async function descargar() {
     if (!caja.current) return
     setArmando(true); setError(null)
@@ -669,10 +758,18 @@ function VentanaPdf({ mesesHabiles, enCurso, hojas, nombre, onCerrar }: {
               </select>
             </label>
             <p className="nota">Hoja 1: la primera parte de enero a {MESES[hasta - 1].toLowerCase()}. Hoja 2: el análisis de los trimestres cerrados hasta ese mes.</p>
+            {/* Aviso de registro sin datos del formato (pedido del dueño, 03/12/2026): se puede descargar igual, con esos datos en blanco. */}
+            {faltan.length > 0 && (
+              <div className="est-aviso-formato" role="alert">
+                <b>Aún no se ha creado el código, la versión ni la fecha de aprobación de este registro.</b>
+                <span>Falta en: {faltan.join(' y ')}.</span>
+                <span>{general ? 'Complétalos en el engranaje ⚙ (arriba a la derecha).' : 'Pídele al administrador general que los complete en el engranaje de Estadísticas.'} Si lo descargas ahora, esos datos saldrán en blanco.</span>
+              </div>
+            )}
             <Aviso>{error}</Aviso>
             <div className="doc-botones">
               <button className="btn" type="button" disabled={armando} onClick={() => void descargar()}>
-                <Download size={16} aria-hidden="true" /> {armando ? 'Armando el PDF…' : 'Descargar PDF'}
+                <Download size={16} aria-hidden="true" /> {armando ? 'Armando el PDF…' : faltan.length ? 'Descargar igual' : 'Descargar PDF'}
               </button>
               <button className="btn-sec" type="button" onClick={onCerrar}>Cancelar</button>
             </div>

@@ -152,6 +152,70 @@
 .serie-1 .est-punto, .est-barra.serie-1, .est-muestra.serie-1 { fill: var(--serie-1); background: var(--serie-1); }
 .serie-2 .est-punto, .est-barra.serie-2, .est-muestra.serie-2 { fill: var(--serie-2); background: var(--serie-2); }
 .serie-3 .est-punto, .est-barra.serie-3, .est-muestra.serie-3 { fill: var(--serie-3); background: var(--serie-3); }
+/* Cada serie lleva su color en --c (03/12/2026: varias series, objetivos de color y año comparado). */
+.serie-1 { --c: var(--serie-1); }
+.serie-2 { --c: var(--serie-2); }
+.serie-3 { --c: var(--serie-3); }
+.est-objetivo.serie-1,
+.est-objetivo.serie-2,
+.est-objetivo.serie-3 {
+  stroke: var(--c);
+}
+.est-comparado .est-linea {
+  stroke-dasharray: 1 5;
+  stroke-width: 2.5;
+}
+.est-comparado .est-punto {
+  fill: var(--surface);
+  stroke: var(--c);
+  stroke-width: 1.5;
+}
+.est-rayas-fondo {
+  fill: var(--surface);
+}
+.est-rayas {
+  stroke: var(--c);
+  stroke-width: 3;
+}
+.est-barra-comparada {
+  stroke: var(--c);
+  stroke-width: 1;
+}
+.est-muestra.est-muestra-rayas {
+  background: repeating-linear-gradient(45deg, var(--c) 0 2px, var(--surface) 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+.est-muestra.est-muestra-puntos {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--c);
+  border-radius: 50%;
+}
+.est-muestra-obj.serie-1,
+.est-muestra-obj.serie-2,
+.est-muestra-obj.serie-3 {
+  background: none;
+  border-top-color: var(--c);
+}
+.est-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 0.5rem 0;
+}
+.est-opciones > b {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.est-opciones label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.est-opciones select {
+  min-width: 7rem;
+}
 .est-leyenda {
   list-style: none;
   display: flex;
@@ -322,6 +386,15 @@
 }
 .est-opcion small {
   color: var(--ink-2);
+}
+.est-aviso-formato {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--aviso-fg);
+  border-radius: 8px;
+  background: var(--aviso-bg);
+  color: var(--aviso-fg);
 }
 .est-gestores {
   list-style: none;
