@@ -15,7 +15,7 @@ import { guardarExcel, logoPng } from '../inspecciones/hoja'
 import { VistaExcel } from '../inspecciones/VistaExcel'
 import { esBombaIncendio } from '../inspecciones/BombasIncendio'
 import { prepararFoto } from '../inspecciones/imagen'
-import { semanasConMes } from '../inspecciones/periodos'
+import { NOMBRE_MES, semanasConMes } from '../inspecciones/periodos'
 import { ir } from '../ruta'
 import { type EstadoSemana, estadosPorActividad, mesDeHoy, promedioDe, semanaActual, textoPct, totalGeneral, totalesActividad, totalesPorMes } from './calculo'
 import {
@@ -56,6 +56,9 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   const [areas, setAreas] = useState<Area[]>([])
   const [pideMotivo, setPideMotivo] = useState<((m: string | null) => void) | null>(null)
   const [borradorMotivo, setBorradorMotivo] = useState('')
+  // Motivo al final (03/12/2026): cambios del programa aprobado que esperan su motivo y la ventana «Terminar cambios».
+  const [pendientes, setPendientes] = useState(0)
+  const [terminando, setTerminando] = useState<null | { luego?: () => void }>(null)
   const [toast, setToast] = useState<{ texto: string; mal: boolean } | null>(null)
   const [empresa, setEmpresa] = useState<{ razon_social: string; ruc: string; domicilio: string; actividad: string } | null>(null)
   const [nTrabajadores, setNTrabajadores] = useState<number | null>(null)
@@ -103,6 +106,12 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
     setTimeout(() => setToast(null), mal ? 7000 : 4000)
   })
 
+  useEffect(() => {
+    if (!d || d.programa.estado !== 'aprobado') return
+    void db().from('passt_historial').select('id', { count: 'exact', head: true }).eq('programa_id', d.programa.id).eq('pendiente', true)
+      .then(({ count }) => setPendientes(count ?? 0))
+  }, [d])
+
   if (!online && !d) return <p className="nota">El programa anual se ve con señal.</p>
   if (!d) return error ? <Aviso>{error}</Aviso> : <Esqueleto forma="detalle" />
 
@@ -125,7 +134,9 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   }
   const aprobado = p.estado === 'aprobado'
   /** Sube a Documentos el PDF de línea base de este programa (solo lo programado, sin avance). Al aprobar o con su botón. */
-  async function publicarDoc() {
+  async function publicarDoc(yaConMotivo = false) {
+    // Con cambios sin motivo, primero se escribe el motivo (la base de datos tampoco publica sin él).
+    if (!yaConMotivo && aprobado && pendientes > 0) return setTerminando({ luego: () => void publicarDoc(true) })
     try {
       const base = excelPasst(d!, empresa, nTrabajadores, nombre, hoyLocal(), { lineaBase: true })
       const logo = await logoPng(copiaEmpresa, 'positivo').catch(() => null)
@@ -148,9 +159,10 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   }
   async function hacer(fn: (motivo: string | null) => Promise<unknown>, sinMotivo = false): Promise<boolean> {
     setError(null)
-    // Cada cambio de un programa aprobado pide su motivo justo al guardar (no hay un campo fijo arriba).
+    // Motivo al final (pedido del dueño, 03/12/2026): el administrador hace varios cambios y escribe un solo motivo con «Terminar
+    // cambios». Solo la solicitud de un gestor pide su motivo en cada cambio (es lo que lee el administrador).
     let m = ''
-    if (aprobado && !sinMotivo) {
+    if (aprobado && !sinMotivo && pideCambios) {
       const dado = await new Promise<string | null>((res) => (setBorradorMotivo(''), setPideMotivo(() => res)))
       setPideMotivo(null)
       if (!dado || dado.trim().length < 3) return false
@@ -158,7 +170,7 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
     }
     try {
       pedirEnVezDeHacer(pideCambios ? id : null)
-      await fn(aprobado ? m : null)
+      await fn(aprobado && m ? m : null)
       cargar()
       avisar(pideCambios ? 'Solicitud enviada al administrador' : 'Cambio guardado')
       return true
@@ -223,6 +235,18 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
             <button className="btn-link" type="button" onClick={() => pideMotivo(null)}>Cancelar</button>
           </div>
         </Ventana>
+      )}
+      {aprobado && perm.admin && pendientes > 0 && (
+        <div className="alerta-formatos no-imprimir" role="status">
+          <p>
+            <TriangleAlert size={18} aria-hidden="true" /> <b>{pendientes === 1 ? 'Tienes 1 cambio sin motivo.' : `Tienes ${pendientes} cambios sin motivo.`}</b> Haz todos los cambios que necesites y, al terminar, escribe un solo motivo para todos.
+          </p>
+          <button className="btn" type="button" onClick={() => setTerminando({})}>Terminar cambios</button>
+        </div>
+      )}
+      {terminando && (
+        <TerminarCambios programa={p.id} n={pendientes} onCerrar={() => setTerminando(null)}
+          onListo={() => { const luego = terminando.luego; setTerminando(null); setPendientes(0); cargar(); avisar('Motivo guardado en los cambios'); luego?.() }} />
       )}
       {generalDeVarias && !permisos.general && <p className="nota">Este programa es de todas las sedes: lo edita y aprueba solo el administrador general.</p>}
       {pideCambios && <p className="nota">El programa está aprobado: tus cambios se envían como <b>solicitud</b> y un administrador de tu sede los aprueba o los deniega (lo ves en Solicitudes). Hasta entonces el programa queda como está.</p>}
@@ -343,7 +367,7 @@ function Estructura({ d, arbol, puedeCambiar, esAdmin, personas, roles, formatos
                       Responsable: {nombre(n)} · Meta {Number(n.meta_pct ?? 100)} %
                       {n.unidad_id ? ` · Área: ${areas.find((a) => a.id === n.unidad_id)?.nombre ?? 'área'}` : ''}
                       {n.plantilla_id ? ` · Se ejecuta con: ${formato(n.plantilla_id) ?? 'formato'}` : ' · Se marca a mano'}
-                      {` · Frecuencia: ${n.frecuencia ? NOMBRE_FRECUENCIA_ACTIVIDAD[n.frecuencia] : 'manual'}`}
+                      {` · Frecuencia: ${n.frecuencia ? `${NOMBRE_FRECUENCIA_ACTIVIDAD[n.frecuencia]}${n.mes_inicio && n.mes_inicio > 1 ? ` desde ${NOMBRE_MES[n.mes_inicio - 1]}` : ''}` : 'no rutinaria'}`}
                       {n.observaciones ? ` · ${n.observaciones}` : ''}
                     </small>
                   )}
@@ -413,6 +437,7 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, roles, for
   const [plantilla, setPlantilla] = useState(nodo?.plantilla_id ?? '')
   const [unidad, setUnidad] = useState(nodo?.unidad_id ?? '')
   const [frecuencia, setFrecuencia] = useState<string>(nodo?.frecuencia ?? '')
+  const [mesInicio, setMesInicio] = useState<string>(String(nodo?.mes_inicio ?? 1))
   const [mover, setMover] = useState('')
   const metasIniciales = nodo ? d.metas.filter((m) => m.nodo_id === nodo.id).map((m) => ({ texto: m.texto, indicador: m.indicador ?? '' })) : []
   const [metas, setMetas] = useState(metasIniciales.length ? metasIniciales : [{ texto: '', indicador: '' }])
@@ -420,7 +445,7 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, roles, for
   const otrosPadres = nodo && tipoPadre ? arbol.filter((x) => x.tipo === tipoPadre && x.id !== padreId) : []
 
   async function guardar() {
-    const datos = { tipo, padre_id: padreId, texto, recursos, responsable_id: tipoResp === 'persona' ? resp || null : null, responsable_rol: tipoResp === 'rol' ? rolResp || null : null, responsable_texto: tipoResp === 'texto' ? textoResp.trim() || null : null, meta_pct: meta, observaciones: obs, plantilla_id: plantilla || null, unidad_id: unidad || null, frecuencia: frecuencia || null }
+    const datos = { tipo, padre_id: padreId, texto, recursos, responsable_id: tipoResp === 'persona' ? resp || null : null, responsable_rol: tipoResp === 'rol' ? rolResp || null : null, responsable_texto: tipoResp === 'texto' ? textoResp.trim() || null : null, meta_pct: meta, observaciones: obs, plantilla_id: plantilla || null, unidad_id: unidad || null, frecuencia: frecuencia || null, mes_inicio: frecuencia ? Number(mesInicio) : null }
     const ok = await hacer(async (motivo) => {
       const id = await guardarNodo(d.programa.id, nodo?.id ?? null, { ...datos, motivo })
       if (tipo === 'objetivo_especifico') await guardarMetas(id, metas, motivo)
@@ -514,7 +539,7 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, roles, for
           <label className="field">
             <span>Frecuencia de la actividad</span>
             <select value={frecuencia} disabled={!esAdmin} onChange={(e) => setFrecuencia(e.target.value)}>
-              <option value="">Manual: elijo las semanas o meses en el calendario</option>
+              <option value="">No rutinaria: elijo las semanas o meses en el calendario</option>
               {Object.entries(NOMBRE_FRECUENCIA_ACTIVIDAD).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v} (se programa solo)
@@ -523,6 +548,16 @@ function FormNodo({ esAdmin, d, nodo, tipo, padreId, arbol, personas, roles, for
             </select>
             {!esAdmin && <small className="ayuda">Solo el administrador de la empresa cambia la frecuencia.</small>}
           </label>
+          {/* Mes de inicio (03/12/2026): la frecuencia corre desde ese mes y se programa en la última semana de cada mes que toca. */}
+          {frecuencia && (
+            <label className="field">
+              <span>A partir del mes</span>
+              <select value={mesInicio} disabled={!esAdmin} onChange={(e) => setMesInicio(e.target.value)}>
+                {NOMBRE_MES.map((m, i) => <option key={m} value={i + 1}>{m[0].toUpperCase() + m.slice(1)}</option>)}
+              </select>
+              <small className="ayuda">{textoFrecuencia(frecuencia, Number(mesInicio))}</small>
+            </label>
+          )}
           <label className="field">
             <span>Observaciones</span>
             <input type="text" maxLength={1000} value={obs} onChange={(e) => setObs(e.target.value)} />
@@ -830,3 +865,42 @@ function MarcaManual({ programa, actividad, semana, estado, puedeMarcar, registr
 
 // ───────────────────────── Hoja para imprimir ─────────────────────────
 
+/** Meses en que toca una actividad periódica desde su mes de inicio (para explicarlo al elegirla). */
+function textoFrecuencia(frecuencia: string, inicio: number): string {
+  const paso = ({ mensual: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 } as Record<string, number>)[frecuencia]
+  if (!paso) return `Todas las semanas desde ${NOMBRE_MES[inicio - 1]}.`
+  const meses: string[] = []
+  for (let m = inicio; m <= 12; m += paso) meses.push(NOMBRE_MES[m - 1])
+  const lista = meses.length > 1 ? `${meses.slice(0, -1).join(', ')} y ${meses[meses.length - 1]}` : meses[0]
+  return `Se programa en la última semana de ${lista}.`
+}
+
+/** «Terminar cambios»: un solo motivo para todos los cambios del programa aprobado que lo esperan (03/12/2026). */
+function TerminarCambios({ programa, n, onCerrar, onListo }: { programa: string; n: number; onCerrar: () => void; onListo: () => void }) {
+  const [motivo, setMotivo] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  async function guardar() {
+    setGuardando(true)
+    setError(null)
+    const { error: e } = await db().rpc('passt_dar_motivo', { p_programa: programa, p_motivo: motivo.trim() })
+    setGuardando(false)
+    if (e) return setError(e.message)
+    onListo()
+  }
+  return (
+    <Ventana titulo="Terminar cambios" onCerrar={onCerrar}>
+      <p className="nota">El programa está aprobado: {n === 1 ? 'el cambio queda' : `los ${n} cambios quedan`} en el historial con este motivo (mínimo 3 letras).</p>
+      <label className="field">
+        <span>Motivo de los cambios</span>
+        <input type="text" autoFocus maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && motivo.trim().length >= 3 && !guardando && void guardar()} placeholder="Ej.: Reprogramación por el cambio de proveedor" />
+      </label>
+      <Aviso>{error}</Aviso>
+      <div className="acciones">
+        <button className="btn" type="button" disabled={guardando || motivo.trim().length < 3} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Guardar motivo'}</button>
+        <button className="btn-link" type="button" onClick={onCerrar}>Seguir cambiando</button>
+      </div>
+    </Ventana>
+  )
+}

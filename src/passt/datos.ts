@@ -33,6 +33,7 @@ export type Nodo = NodoBase & {
   plantilla_id: string | null
   unidad_id: string | null // área de la actividad (revisión LOTO, 29/10/2026)
   frecuencia: FrecuenciaActividad | null // vacía = manual (semanas o meses elegidos a mano)
+  mes_inicio?: number | null // mes desde el que corre la frecuencia (vacío = enero), 03/12/2026
   // Responsable (02/12/2026): una persona (responsable_id), un rol (los de siempre o «r-<id>» de la empresa) o un texto escrito.
   responsable_rol: string | null
   responsable_texto: string | null

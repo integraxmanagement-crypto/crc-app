@@ -123,8 +123,16 @@ const apA = await s.ADMIN_A.rpc('aprobar_programa', { p_id: P })
 comprobar('El administrador aprueba', !apA.error, apA.error?.message)
 const repG = await prog(s.GESTOR_A, a2, Math.min(SEM + 2, 52), true, 'Cambio de fecha ficticio')
 comprobar('Aprobado: el gestor ya no reprograma (decisión del dueño)', NO_AUTORIZADO(repG), repG.error?.message)
+// Motivo al final (03/12/2026): el cambio se guarda sin motivo y queda pendiente hasta «Terminar cambios».
 const sinMotivo = await prog(s.ADMIN_A, a2, Math.min(SEM + 2, 52), true)
-comprobar('Aprobado: el administrador necesita un motivo', Boolean(sinMotivo.error), sinMotivo.error?.message)
+const pend = ((await s.ADMIN_A.from('passt_historial').select('id').eq('programa_id', P).eq('pendiente', true)).data ?? []).length
+comprobar('Aprobado: el administrador cambia sin motivo y el cambio queda pendiente de motivo', !sinMotivo.error && pend === 1, sinMotivo.error?.message ?? `pendientes: ${pend}`)
+const motivoG = await s.GESTOR_A.rpc('passt_dar_motivo', { p_programa: P, p_motivo: 'Motivo del gestor (ficticio)' })
+comprobar('El gestor no escribe el motivo de los cambios', NO_AUTORIZADO(motivoG), motivoG.error?.message)
+comprobar('Un motivo muy corto se rechaza', Boolean((await s.ADMIN_A.rpc('passt_dar_motivo', { p_programa: P, p_motivo: 'x' })).error))
+const motivoA = await s.ADMIN_A.rpc('passt_dar_motivo', { p_programa: P, p_motivo: 'Cambios de prueba (ficticio)' })
+const pend2 = ((await s.ADMIN_A.from('passt_historial').select('id').eq('programa_id', P).eq('pendiente', true)).data ?? []).length
+comprobar('Con «Terminar cambios» el motivo queda en los pendientes', !motivoA.error && motivoA.data === 1 && pend2 === 0, motivoA.error?.message)
 const repA = await prog(s.ADMIN_A, a2, Math.min(SEM + 2, 52), true, 'Se movió la capacitación (ficticio)')
 comprobar('El administrador reprograma con motivo', !repA.error, repA.error?.message)
 const estructuraG = await nodo(s.GESTOR_A, { tipo: 'actividad', padre_id: sec.data, texto: 'Otra' })
