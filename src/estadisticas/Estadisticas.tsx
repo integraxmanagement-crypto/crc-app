@@ -5,14 +5,15 @@ import { Aviso } from '../empresas/campos'
 import { Ventana } from '../inspecciones/Ventana'
 import type { Perfil } from '../sesion'
 import {
-  CAMPOS, COLUMNAS, CONFIG_INICIAL, type Columna, type Config, type DatosMes, ESTANDARES, type Estandar, type Indices, MESES,
-  entero, filasDelAnio, fmt, indices, objetivoEmpresa, objetivoPorcentaje, partes, sumar,
+  CAMPOS, COLUMNAS, CONFIG_INICIAL, OCULTABLES, type Ocultable, configEfectiva, type Columna, type Config, type DatosMes, ESTANDARES, type Estandar, type Indices, MESES,
+  filasDelAnio, fmt, indices, objetivoEmpresa, objetivoPorcentaje, partes, sumar,
 } from './calculo'
 import {
-  type Acceso, type FilaMes, type Gestor, type Objetivo, type Trimestre, darEdicion, guardarConfig, guardarMes, guardarObjetivo,
+  type Acceso, type ColumnaPropia, type Extra, type FilaMes, guardarColumna, guardarOcultas, leerColumnas, type Gestor, type Objetivo, type Trimestre, darEdicion, guardarConfig, guardarMes, guardarObjetivo,
   type Formato, FORMATO_VACIO, faltaFormato, guardarFormato, guardarTrimestre, leerAcceso, leerConfig, leerGestores, leerMeses, leerObjetivos, leerTrimestres,
 } from './datos'
 import { Barras, type LineaObjetivo, Lineas, type Serie } from './Graficos'
+import { TablaRegistro } from './Tabla'
 import { HojasPdf } from './Hoja'
 import { pdfDeHojas } from './pdf'
 import './estadisticas.css'
@@ -46,6 +47,8 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
   const [acceso, setAcceso] = useState<Acceso | null>(null)
   const [config, setConfig] = useState<Config>(CONFIG_INICIAL)
   const [formato, setFormato] = useState<Formato>(FORMATO_VACIO)
+  const [ocultas, setOcultas] = useState<Ocultable[]>([])
+  const [propias, setPropias] = useState<ColumnaPropia[]>([])
   const [meses, setMeses] = useState<FilaMes[] | null>(null)
   const [trimestres, setTrimestres] = useState<Trimestre[]>([])
   const [objetivos, setObjetivos] = useState<Objetivo[]>([])
@@ -56,8 +59,8 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
 
   const cargar = useCallback(async () => {
     try {
-      const [a, c, m, t, o] = await Promise.all([leerAcceso(), leerConfig(empresaId), leerMeses(empresaId, [...new Set([anio, anio - 1, ...(compara ? [compara] : [])])]), leerTrimestres(empresaId, anio), leerObjetivos(empresaId, anio)])
-      setAcceso(a); setConfig(c.config); setFormato(c.formato); setMeses(m); setTrimestres(t); setObjetivos(o); setError(null)
+      const [a, c, m, t, o, cols] = await Promise.all([leerAcceso(), leerConfig(empresaId), leerMeses(empresaId, [...new Set([anio, anio - 1, ...(compara ? [compara] : [])])]), leerTrimestres(empresaId, anio), leerObjetivos(empresaId, anio), leerColumnas(empresaId)])
+      setAcceso(a); setConfig(c.config); setFormato(c.formato); setOcultas(c.ocultas); setPropias(cols); setMeses(m); setTrimestres(t); setObjetivos(o); setError(null)
     } catch (e) {
       setError((e as Error).message)
     }
@@ -79,24 +82,39 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
     return filas.length ? sumar(filas) : null
   }, [meses, idsSedes])
   const anioDe = useCallback((a: number, ids = idsSedes) => [...Array(12).keys()].map((i) => delMes(a, i + 1, ids)), [delMes, idsSedes])
-  const filas = useMemo(() => filasDelAnio(anioDe(anio), config), [anioDe, anio, config])
-  const filasComp = useMemo(() => (compara ? filasDelAnio(anioDe(compara), config) : null), [anioDe, compara, config])
+  // Lo que cuenta en los índices sin las columnas que la empresa ocultó (03/12/2026).
+  const cfg = useMemo(() => configEfectiva(config, ocultas), [config, ocultas])
+  // Lo llenado en las columnas propias por mes (en «todas las sedes», los números se suman y los textos se juntan).
+  const extrasDe = useCallback((a: number, ids = idsSedes): (Extra | null)[] => [...Array(12).keys()].map((i) => {
+    const fs = (meses ?? []).filter((f) => f.anio === a && f.mes === i + 1 && ids.includes(f.sede_id))
+    if (!fs.length) return null
+    const r: Extra = {}
+    for (const f of fs) for (const [k, v] of Object.entries(f.extra ?? {})) {
+      if (typeof v === 'number') r[k] = (typeof r[k] === 'number' ? (r[k] as number) : 0) + v
+      else if (v) r[k] = r[k] ? `${r[k]} / ${v}` : v
+    }
+    return r
+  }), [meses, idsSedes])
+  const extras = useMemo(() => extrasDe(anio), [extrasDe, anio])
+  const activas = useMemo(() => propias.filter((c) => c.activa), [propias])
+  const filas = useMemo(() => filasDelAnio(anioDe(anio), cfg), [anioDe, anio, cfg])
+  const filasComp = useMemo(() => (compara ? filasDelAnio(anioDe(compara), cfg) : null), [anioDe, compara, cfg])
 
   // Objetivo del alcance: el de la sede (escrito o % sobre su año anterior) o el de la empresa (escrito o calculado de las sedes).
   const objetivoDe = useCallback((s: string): Indices | null => {
     const o = objetivos.find((x) => x.sede_id === s)
     if (!o) return null
     if (o.modo === 'manual') return { if: o.if_obj, ig: o.ig_obj, ia: o.ia_obj }
-    return objetivoPorcentaje(sumar(anioDe(anio - 1, [s])), config, o.porcentaje ?? 0)
-  }, [objetivos, anioDe, anio, config])
+    return objetivoPorcentaje(sumar(anioDe(anio - 1, [s])), cfg, o.porcentaje ?? 0)
+  }, [objetivos, anioDe, anio, cfg])
   const objetivo = useMemo((): Indices | null => {
     if (sede !== TODAS) return objetivoDe(sede)
     const propio = objetivos.find((x) => x.sede_id === null)
     if (propio) return { if: propio.if_obj, ig: propio.ig_obj, ia: propio.ia_obj }
-    const deSedes = sedes.map((s) => ({ obj: objetivoDe(s.id), horas: partes(sumar(anioDe(anio - 1, [s.id])), config).horas }))
+    const deSedes = sedes.map((s) => ({ obj: objetivoDe(s.id), horas: partes(sumar(anioDe(anio - 1, [s.id])), cfg).horas }))
       .filter((x): x is { obj: Indices; horas: number } => x.obj !== null)
     return deSedes.length ? objetivoEmpresa(deSedes) : null
-  }, [sede, objetivos, objetivoDe, sedes, anioDe, anio, config])
+  }, [sede, objetivos, objetivoDe, sedes, anioDe, anio, cfg])
 
   const puedeLlenar = sede !== TODAS && Boolean(acceso?.llenar.includes(sede))
   const administra = Boolean(acceso?.administrar.length)
@@ -168,9 +186,9 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
             {pestana === 'indicadores' && (
               <Indicadores filas={filas} filasComp={filasComp} anio={anio} objetivo={objetivo} compara={compara} setCompara={setCompara} />
             )}
-            {pestana === 'accidentes' && <Accidentes filas={filas} filasComp={filasComp} anio={anio} compara={compara} setCompara={setCompara} />}
+            {pestana === 'accidentes' && <Accidentes ocultas={ocultas} filas={filas} filasComp={filasComp} anio={anio} compara={compara} setCompara={setCompara} />}
             {pestana === 'registro' && (
-              <Registro filas={filas} mesesHabiles={mesesHabiles} puede={puedeLlenar} porSede={sede !== TODAS} onLlenar={(mes) => setVentana({ mes })} />
+              <Registro filas={filas} extras={extras} columnas={activas} ocultas={ocultas} mesesHabiles={mesesHabiles} puede={puedeLlenar} porSede={sede !== TODAS} onLlenar={(mes) => setVentana({ mes })} />
             )}
             {pestana === 'trimestral' && (
               <Trimestral sede={sede} trimestres={trimestres.filter((t) => t.sede_id === sede)} anio={anio} hoy={hoy} puede={puedeLlenar}
@@ -180,7 +198,7 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
         </>
       )}
 
-      {ventana === 'config' && <VentanaConfig config={config} formato={formato} onCerrar={() => setVentana(null)} onGuardado={() => (setVentana(null), void cargar())} />}
+      {ventana === 'config' && <VentanaConfig config={config} formato={formato} ocultas={ocultas} propias={propias} onCambio={() => void cargar()} onCerrar={() => setVentana(null)} onGuardado={() => (setVentana(null), void cargar())} />}
       {ventana === 'objetivos' && acceso && (
         <VentanaObjetivos anio={anio} general={acceso.general} sedes={sedes.filter((s) => acceso.administrar.includes(s.id))} objetivos={objetivos}
           onCerrar={() => setVentana(null)} onGuardado={() => void cargar()} />
@@ -191,14 +209,15 @@ export function Estadisticas({ perfil, online }: { perfil: Perfil; online: boole
       {ventana === 'pdf' && (
         <VentanaPdf formato={formato} general={Boolean(acceso?.general)} mesesHabiles={mesesHabiles} enCurso={anio === hoy.anio} onCerrar={() => setVentana(null)}
           hojas={(hasta) => (
-            <HojasPdf empresa={empresa.razon} ruc={empresa.ruc} sede={nombreSede} anio={anio} hasta={hasta} filas={filas} config={config} formato={formato}
+            <HojasPdf empresa={empresa.razon} ruc={empresa.ruc} sede={nombreSede} anio={anio} hasta={hasta} filas={filas} config={cfg} formato={formato} extras={extras} columnas={activas} ocultas={ocultas}
               trimestres={trimestres.filter((t) => t.sede_id === sede)} esEmpresa={sede === TODAS} />
           )}
           nombre={(hasta) => `Estadisticas SST ${nombreSede} ${MESES[hasta - 1]} ${anio}`} />
       )}
       {ventana && typeof ventana === 'object' && 'mes' in ventana && (
-        <VentanaMes config={config} titulo={`${MESES[ventana.mes - 1]} ${anio} · ${nombreSede}`} datos={delMes(anio, ventana.mes)} onCerrar={() => setVentana(null)}
-          guardar={(d) => guardarMes(sede, anio, ventana.mes, d)} onGuardado={() => (setVentana(null), void cargar())} />
+        <VentanaMes config={cfg} ocultas={ocultas} columnas={activas}
+          extraActual={(meses ?? []).find((f) => f.sede_id === sede && f.anio === anio && f.mes === ventana.mes)?.extra ?? {}} titulo={`${MESES[ventana.mes - 1]} ${anio} · ${nombreSede}`} datos={delMes(anio, ventana.mes)} onCerrar={() => setVentana(null)}
+          guardar={(d, ex) => guardarMes(sede, anio, ventana.mes, d, ex)} onGuardado={() => (setVentana(null), void cargar())} />
       )}
       {ventana && typeof ventana === 'object' && 'trimestre' in ventana && (
         <VentanaTrimestre titulo={`Trimestre ${ventana.trimestre} de ${anio} · ${nombreSede}`} actual={trimestres.find((t) => t.sede_id === sede && t.trimestre === ventana.trimestre)}
@@ -332,8 +351,8 @@ const EVENTOS = [
   { k: 'peligrosos', nombre: 'Incidentes peligrosos', clase: 'serie-3', de: (d: DatosMes) => d.incidentes_peligrosos },
 ] as const
 
-function Accidentes({ filas, filasComp, anio, compara, setCompara }: {
-  filas: FilaAnio[]; filasComp: FilaAnio[] | null; anio: number; compara: number | null; setCompara: (a: number | null) => void
+function Accidentes({ ocultas, filas, filasComp, anio, compara, setCompara }: {
+  ocultas: Ocultable[]; filas: FilaAnio[]; filasComp: FilaAnio[] | null; anio: number; compara: number | null; setCompara: (a: number | null) => void
 }) {
   // Se elige qué se ve (accidentes, incidentes, incidentes peligrosos) y con qué año se compara (pedido del dueño, 03/12/2026).
   const [ver, setVer] = useState<Record<(typeof EVENTOS)[number]['k'], boolean>>({ accidentes: true, incidentes: true, peligrosos: true })
@@ -343,20 +362,22 @@ function Accidentes({ filas, filasComp, anio, compara, setCompara }: {
     { nombre: `${nombre} ${anio}`, clase, valores: v(filas, fn) },
     ...(filasComp && hayComp ? [{ nombre: `${nombre} ${compara}`, clase, comparado: true, valores: v(filasComp, fn) }] : []),
   ]
-  const dias = (d: DatosMes) => d.dias_perdidos + d.dias_anteriores
+  const dias = (d: DatosMes) => d.dias_perdidos + (ocultas.includes('dias_anteriores') ? 0 : d.dias_anteriores)
+  // Lo que la empresa ocultó no se ofrece (03/12/2026).
+  const eventos = EVENTOS.filter((x) => x.k === 'accidentes' || !ocultas.includes(x.k === 'incidentes' ? 'incidentes' : 'incidentes_peligrosos'))
   return (
     <>
       <div className="est-opciones" role="group" aria-label="Qué se ve en el gráfico">
         <b>Ver</b>
-        {EVENTOS.map((x) => <Casilla key={x.k} marcado={ver[x.k]} onCambio={(b) => setVer((m) => ({ ...m, [x.k]: b }))} clase={x.clase} texto={x.nombre} />)}
+        {eventos.map((x) => <Casilla key={x.k} marcado={ver[x.k]} onCambio={(b) => setVer((m) => ({ ...m, [x.k]: b }))} clase={x.clase} texto={x.nombre} />)}
       </div>
       <CompararCon anio={anio} compara={compara} setCompara={setCompara} hay={hayComp} />
       <div className="est-graficos">
-        <Barras titulo={`Accidentes e incidentes por mes · ${anio}`} series={EVENTOS.filter((x) => ver[x.k]).flatMap((x) => conComp(x.nombre, x.clase, x.de))} />
+        <Barras titulo={`Accidentes e incidentes por mes · ${anio}`} series={eventos.filter((x) => ver[x.k]).flatMap((x) => conComp(x.nombre, x.clase, x.de))} />
         <Barras titulo={`Días de descanso médico por mes · ${anio}`} series={conComp('Días de descanso', 'serie-1', dias)} />
-        <p className="nota">Días de descanso médico: los días perdidos del mes más los de accidentes de años anteriores que siguen con descanso.</p>
+        <p className="nota">Días de descanso médico: los días perdidos del mes{ocultas.includes('dias_anteriores') ? '' : ' más los de accidentes de años anteriores que siguen con descanso'}.</p>
         <Barras titulo={`Accidentes por tipo · ${anio}`} series={[
-          { nombre: 'Leves', clase: 'serie-1', valores: v(filas, (d) => d.leves) },
+          ...(ocultas.includes('leves') ? [] : [{ nombre: 'Leves', clase: 'serie-1' as const, valores: v(filas, (d) => d.leves) }]),
           { nombre: 'Incapacitantes', clase: 'serie-2', valores: v(filas, (d) => d.incapacitantes) },
           { nombre: 'Mortales', clase: 'serie-3', valores: v(filas, (d) => d.mortales) },
         ]} />
@@ -365,49 +386,23 @@ function Accidentes({ filas, filasComp, anio, compara, setCompara }: {
   )
 }
 
-function Registro({ filas, mesesHabiles, puede, porSede, onLlenar }: { filas: FilaAnio[]; mesesHabiles: number; puede: boolean; porSede: boolean; onLlenar: (mes: number) => void }) {
+function Registro({ filas, extras, columnas, ocultas, mesesHabiles, puede, porSede, onLlenar }: {
+  filas: FilaAnio[]; extras: (Extra | null)[]; columnas: ColumnaPropia[]; ocultas: Ocultable[]; mesesHabiles: number; puede: boolean; porSede: boolean; onLlenar: (mes: number) => void
+}) {
+  // La tabla es la misma del PDF (Tabla.tsx): como el Excel, con índices del mes y acumulados por separado (03/12/2026).
   return (
     <>
       <p className="nota">
         {porSede
-          ? puede ? 'Llena cada mes con los datos de la sede. Los índices se calculan solos.' : 'Solo puedes ver los datos de esta sede.'
+          ? puede ? 'Llena cada mes con los datos de la sede. Los índices y los acumulados se calculan solos.' : 'Solo puedes ver los datos de esta sede.'
           : 'Suma de las sedes. Para llenar, elige una sede.'}
       </p>
       <div className="est-tabla-caja">
-        <table className="est-tabla">
-          <thead>
-            <tr>
-              <th>Mes</th><th>Horas propias</th><th>Horas terceros</th><th>Leves</th><th>Incap.</th><th>Mortales</th><th>Días perdidos</th>
-              <th>IF</th><th>IG</th><th>IA</th><th>Incidentes</th><th>Inc. peligrosos</th>{puede && <th aria-label="Acción" />}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f) => {
-              const d = f.datos
-              return (
-                <tr key={f.mes} className={d ? '' : 'est-sin'}>
-                  <th>{MESES[f.mes - 1]}</th>
-                  {d ? (
-                    <>
-                      <td>{entero(d.hht_propias)}</td><td>{entero(d.hht_terceros)}</td><td>{d.leves}</td><td>{d.incapacitantes}</td><td>{d.mortales}</td>
-                      <td>{d.dias_perdidos + d.dias_anteriores}</td><td>{fmt(f.mesIdx.if)}</td><td>{fmt(f.mesIdx.ig)}</td><td>{fmt(f.mesIdx.ia)}</td>
-                      <td>{d.incidentes}</td><td>{d.incidentes_peligrosos}</td>
-                    </>
-                  ) : (
-                    <td colSpan={11}>{f.mes <= mesesHabiles ? 'Sin llenar' : 'Todavía no empieza'}</td>
-                  )}
-                  {puede && (
-                    <td>
-                      {f.mes <= mesesHabiles && (
-                        <button className="btn-sec" type="button" onClick={() => onLlenar(f.mes)}>{d ? 'Editar' : 'Llenar'}</button>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <TablaRegistro clase="est-tabla est-tabla-registro" filas={filas} extras={extras} columnas={columnas} ocultas={ocultas}
+          vacio={(f) => (f.mes <= mesesHabiles ? 'Sin llenar' : 'Todavía no empieza')}
+          accion={puede ? (f) => f.mes <= mesesHabiles && (
+            <button className="btn-sec" type="button" onClick={() => onLlenar(f.mes)}>{f.datos ? 'Editar' : 'Llenar'}</button>
+          ) : undefined} />
       </div>
     </>
   )
@@ -475,17 +470,27 @@ const GRUPOS_MES: { titulo: string; campos: { k: keyof DatosMes; nombre: string;
   { titulo: 'Incidentes', campos: [{ k: 'incidentes', nombre: 'Incidentes' }, { k: 'incidentes_peligrosos', nombre: 'Incidentes peligrosos' }, { k: 'transito', nombre: 'Accidentes de tránsito' }] },
 ]
 
-function VentanaMes({ config, titulo, datos, guardar, onCerrar, onGuardado }: {
-  config: Config; titulo: string; datos: DatosMes | null; guardar: (d: DatosMes) => Promise<unknown>; onCerrar: () => void; onGuardado: () => void
+/** Qué columna ocultable esconde cada campo del formulario del mes. */
+const OCULTA_POR: Partial<Record<keyof DatosMes, Ocultable>> = {
+  hht_terceros: 'hht_terceros', leves: 'leves', dias_anteriores: 'dias_anteriores', enfermedades: 'enfermedades', expuestos: 'enfermedades',
+  cancer: 'enfermedades', incidentes: 'incidentes', incidentes_peligrosos: 'incidentes_peligrosos', transito: 'transito',
+}
+
+function VentanaMes({ config, ocultas, columnas, extraActual, titulo, datos, guardar, onCerrar, onGuardado }: {
+  config: Config; ocultas: Ocultable[]; columnas: ColumnaPropia[]; extraActual: Extra; titulo: string; datos: DatosMes | null; guardar: (d: DatosMes, extra: Extra) => Promise<unknown>; onCerrar: () => void; onGuardado: () => void
 }) {
   const [v, setV] = useState<Record<keyof DatosMes, string>>(() => Object.fromEntries(CAMPOS.map((c) => [c, datos ? String(datos[c]) : ''])) as Record<keyof DatosMes, string>)
+  const [ex, setEx] = useState<Record<string, string>>(() => Object.fromEntries(columnas.map((c) => [c.id, extraActual[c.id] === undefined ? '' : String(extraActual[c.id])])))
   const { guardando, error, correr } = useGuardar(onGuardado)
+  // Los campos de columnas ocultas no se piden; si ya tenían algo, se conserva.
+  const grupos = GRUPOS_MES.map((g) => ({ ...g, campos: g.campos.filter((c) => !ocultas.includes(OCULTA_POR[c.k] as Ocultable)) })).filter((g) => g.campos.length)
+  const extra = (): Extra => Object.fromEntries(columnas.map((c) => [c.id, c.tipo === 'numero' && ex[c.id].trim() !== '' ? Number(ex[c.id].replace(',', '.')) : ex[c.id].trim()]))
   const numeros = Object.fromEntries(CAMPOS.map((c) => [c, Number(v[c].replace(',', '.')) || 0])) as DatosMes
   const vista = indices(numeros, config)
   return (
     <Ventana titulo={`Registro de ${titulo}`} onCerrar={onCerrar}>
-      <form className="est-form" onSubmit={(e) => { e.preventDefault(); void correr(() => guardar(numeros)) }}>
-        {GRUPOS_MES.map((g) => (
+      <form className="est-form" onSubmit={(e) => { e.preventDefault(); void correr(() => guardar(numeros, extra())) }}>
+        {grupos.map((g) => (
           <fieldset key={g.titulo}>
             <legend>{g.titulo}</legend>
             <div className="est-campos">
@@ -499,6 +504,21 @@ function VentanaMes({ config, titulo, datos, guardar, onCerrar, onGuardado }: {
             </div>
           </fieldset>
         ))}
+        {columnas.length > 0 && (
+          <fieldset>
+            <legend>Columnas propias de la empresa</legend>
+            <div className="est-campos">
+              {columnas.map((c) => (
+                <label key={c.id}>
+                  {c.nombre}
+                  {c.tipo === 'numero'
+                    ? <input type="number" inputMode="decimal" step="any" value={ex[c.id]} onChange={(e) => setEx((x) => ({ ...x, [c.id]: e.target.value }))} />
+                    : <input type="text" maxLength={200} value={ex[c.id]} onChange={(e) => setEx((x) => ({ ...x, [c.id]: e.target.value }))} />}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <p className="nota">Índices de este mes según {ESTANDARES[config.estandar].nombre}: IF {fmt(vista.if)} · IG {fmt(vista.ig)} · IA {fmt(vista.ia)}.</p>
         <Aviso>{error}</Aviso>
         <div className="doc-botones">
@@ -547,14 +567,17 @@ function VentanaTrimestre({ titulo, actual, guardar, onCerrar, onGuardado }: {
   )
 }
 
-function VentanaConfig({ config, formato, onCerrar, onGuardado }: { config: Config; formato: Formato; onCerrar: () => void; onGuardado: () => void }) {
+function VentanaConfig({ config, formato, ocultas, propias, onCambio, onCerrar, onGuardado }: {
+  config: Config; formato: Formato; ocultas: Ocultable[]; propias: ColumnaPropia[]; onCambio: () => void; onCerrar: () => void; onGuardado: () => void
+}) {
   const [f, setF] = useState<Formato>(formato)
+  const [oc, setOc] = useState<Ocultable[]>(ocultas)
   const [estandar, setEstandar] = useState<Estandar>(config.estandar)
   const [columnas, setColumnas] = useState<Columna[]>(config.columnas)
   const { guardando, error, correr } = useGuardar(onGuardado)
   return (
     <Ventana titulo="Configurar estadísticas" onCerrar={onCerrar}>
-      <form className="est-form" onSubmit={(e) => { e.preventDefault(); void correr(async () => { await guardarConfig({ estandar, columnas }); await guardarFormato(f) }) }}>
+      <form className="est-form" onSubmit={(e) => { e.preventDefault(); void correr(async () => { await guardarConfig({ estandar, columnas }); await guardarOcultas(oc); await guardarFormato(f) }) }}>
         <fieldset>
           <legend>Fórmula predeterminada</legend>
           {(Object.keys(ESTANDARES) as Estandar[]).map((k) => (
@@ -564,11 +587,22 @@ function VentanaConfig({ config, formato, onCerrar, onGuardado }: { config: Conf
             </label>
           ))}
         </fieldset>
+        {/* Columnas del registro (03/12/2026): la empresa puede no usar algunas columnas del Excel. */}
+        <fieldset>
+          <legend>Columnas del registro mensual</legend>
+          <p className="nota">Desmarca las columnas que tu empresa no usa: no se piden al llenar, no salen en el registro ni en el PDF y no cuentan en los índices. Las horas propias, los accidentes incapacitantes y mortales y los días perdidos del mes siempre van.</p>
+          {OCULTABLES.map((c) => (
+            <label key={c.clave} className="est-opcion">
+              <input type="checkbox" checked={!oc.includes(c.clave)} onChange={(e) => setOc((x) => (e.target.checked ? x.filter((y) => y !== c.clave) : [...x, c.clave]))} />
+              <span><b>{c.nombre}</b></span>
+            </label>
+          ))}
+        </fieldset>
         <fieldset>
           <legend>Columnas que se consideran en los índices</legend>
           {COLUMNAS.map((c) => (
             <label key={c.clave} className="est-opcion">
-              <input type="checkbox" checked={columnas.includes(c.clave)}
+              <input type="checkbox" checked={columnas.includes(c.clave) && !(oc as string[]).includes(c.clave)} disabled={(oc as string[]).includes(c.clave)}
                 onChange={(e) => setColumnas((x) => (e.target.checked ? [...x, c.clave] : x.filter((y) => y !== c.clave)))} />
               <span><b>{c.nombre}</b><small>{c.ayuda}</small></span>
             </label>
@@ -595,6 +629,7 @@ function VentanaConfig({ config, formato, onCerrar, onGuardado }: { config: Conf
             </div>
           </fieldset>
         ))}
+        <ColumnasPropias propias={propias} onCambio={onCambio} />
         <Aviso>{error}</Aviso>
         <div className="doc-botones">
           <button className="btn" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
@@ -602,6 +637,91 @@ function VentanaConfig({ config, formato, onCerrar, onGuardado }: { config: Conf
         </div>
       </form>
     </Ventana>
+  )
+}
+
+/**
+ * Columnas propias de la empresa (pedido del dueño, 03/12/2026): de texto o de número; las de número suman mes a mes (se ve el
+ * acumulado) o son solo de referencia. Cada cambio se guarda al instante. «Quitar» la oculta sin borrar lo ya llenado.
+ */
+function ColumnasPropias({ propias, onCambio }: { propias: ColumnaPropia[]; onCambio: () => void }) {
+  const [nueva, setNueva] = useState({ nombre: '', tipo: 'numero' as 'texto' | 'numero', acumula: true })
+  const [nombres, setNombres] = useState<Record<string, string>>({})
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function hacer(c: Parameters<typeof guardarColumna>[0], despues?: () => void) {
+    setOcupado(true); setError(null)
+    try {
+      await guardarColumna(c)
+      despues?.()
+      onCambio()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+  const tipoTexto = (c: ColumnaPropia) => (c.tipo === 'texto' ? 'Texto' : c.acumula ? 'Número · suma mes a mes' : 'Número · solo referencia del mes')
+  return (
+    <fieldset>
+      <legend>Columnas propias de la empresa</legend>
+      <p className="nota">Columnas que tu empresa agrega al registro mensual. No cambian los índices. Valen para todas las sedes.</p>
+      {propias.length > 0 && (
+        <ul className="est-propias">
+          {propias.map((c) => (
+            <li key={c.id} className={c.activa ? '' : 'est-propia-quitada'}>
+              <input type="text" maxLength={60} aria-label="Nombre de la columna" value={nombres[c.id] ?? c.nombre}
+                onChange={(e) => setNombres((x) => ({ ...x, [c.id]: e.target.value }))} />
+              <small>{tipoTexto(c)}{c.activa ? '' : ' · quitada'}</small>
+              <div className="est-propia-botones">
+                {(nombres[c.id] ?? c.nombre) !== c.nombre && (
+                  <button className="btn-sec" type="button" disabled={ocupado}
+                    onClick={() => void hacer({ ...c, nombre: nombres[c.id] }, () => setNombres((x) => { const y = { ...x }; delete y[c.id]; return y }))}>Guardar nombre</button>
+                )}
+                {c.tipo === 'numero' && (
+                  <button className="btn-sec" type="button" disabled={ocupado} onClick={() => void hacer({ ...c, acumula: !c.acumula })}>
+                    {c.acumula ? 'Pasar a solo referencia' : 'Pasar a suma mes a mes'}
+                  </button>
+                )}
+                <button className="btn-sec" type="button" disabled={ocupado} onClick={() => void hacer({ ...c, activa: !c.activa })}>
+                  {c.activa ? 'Quitar' : 'Volver a usar'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="est-campos">
+        <label>
+          Nueva columna
+          <input type="text" maxLength={60} placeholder="Por ejemplo: Primeros auxilios" value={nueva.nombre} onChange={(e) => setNueva((x) => ({ ...x, nombre: e.target.value }))} />
+        </label>
+        <label>
+          Tipo
+          <select value={nueva.tipo} onChange={(e) => setNueva((x) => ({ ...x, tipo: e.target.value as 'texto' | 'numero' }))}>
+            <option value="numero">Número</option>
+            <option value="texto">Texto</option>
+          </select>
+        </label>
+        {nueva.tipo === 'numero' && (
+          <label>
+            El número
+            <select value={nueva.acumula ? 'si' : 'no'} onChange={(e) => setNueva((x) => ({ ...x, acumula: e.target.value === 'si' }))}>
+              <option value="si">Suma mes a mes (muestra el acumulado)</option>
+              <option value="no">Es solo referencia de cada mes</option>
+            </select>
+          </label>
+        )}
+      </div>
+      <Aviso>{error}</Aviso>
+      <div>
+        <button className="btn-sec" type="button" disabled={ocupado || !nueva.nombre.trim()}
+          onClick={() => void hacer({ id: null, nombre: nueva.nombre, tipo: nueva.tipo, acumula: nueva.tipo === 'numero' && nueva.acumula, activa: true },
+            () => setNueva({ nombre: '', tipo: 'numero', acumula: true }))}>
+          Agregar columna
+        </button>
+      </div>
+    </fieldset>
   )
 }
 

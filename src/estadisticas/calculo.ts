@@ -17,6 +17,20 @@ export const ESTANDARES: Record<Estandar, { nombre: string; base: number; detall
   ansi: { nombre: 'ANSI Z16.1', base: 1_000_000, detalle: 'Por cada millón de horas; cada accidente mortal cuenta 6000 días perdidos.' },
 }
 
+/** Columnas del Excel que la empresa puede no usar (03/12/2026). Las horas propias, incapacitantes, mortales y días del mes siempre van. */
+export type Ocultable = 'hht_terceros' | 'leves' | 'dias_anteriores' | 'enfermedades' | 'incidentes' | 'incidentes_peligrosos' | 'transito'
+export const OCULTABLES: { clave: Ocultable; nombre: string }[] = [
+  { clave: 'hht_terceros', nombre: 'Horas de terceros (contratistas)' },
+  { clave: 'leves', nombre: 'Accidentes leves' },
+  { clave: 'dias_anteriores', nombre: 'Días perdidos de accidentes de años anteriores' },
+  { clave: 'enfermedades', nombre: 'Enfermedades ocupacionales (enfermos, expuestos, tasa, cáncer)' },
+  { clave: 'incidentes', nombre: 'Incidentes' },
+  { clave: 'incidentes_peligrosos', nombre: 'Incidentes peligrosos' },
+  { clave: 'transito', nombre: 'Accidentes de tránsito' },
+]
+/** Lo que cuenta en los índices, sin las columnas ocultas. */
+export const configEfectiva = (cfg: Config, ocultas: Ocultable[]): Config => ({ ...cfg, columnas: cfg.columnas.filter((c) => !(ocultas as string[]).includes(c)) })
+
 export const COLUMNAS: { clave: Columna; nombre: string; ayuda: string }[] = [
   { clave: 'leves', nombre: 'Accidentes leves', ayuda: 'Se suman al índice de frecuencia.' },
   { clave: 'incapacitantes', nombre: 'Accidentes incapacitantes', ayuda: 'Se suman al índice de frecuencia.' },

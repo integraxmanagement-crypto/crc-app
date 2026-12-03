@@ -420,7 +420,7 @@
   top: 0;
 }
 .est-hoja {
-  width: 1400px;
+  width: 1750px;
   padding: 24px;
   background: #fff;
   color: #000;
@@ -428,6 +428,16 @@
 }
 .est-hoja-tabla {
   table-layout: fixed;
+}
+.est-hoja-tabla thead th {
+  font-size: 10px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  vertical-align: middle;
+}
+.est-hoja-tabla .est-texto {
+  font-size: 10px;
 }
 .est-hoja h2 {
   margin: 0;
@@ -502,4 +512,57 @@
   border-top: 1px solid #000;
   text-align: center;
   padding-top: 4px;
+}
+
+/* Registro como el Excel y columnas propias (03/12/2026) */
+.est-tabla-registro {
+  font-size: 0.8rem;
+}
+.est-tabla-registro thead th {
+  white-space: normal;
+  min-width: 4.5rem;
+  vertical-align: bottom;
+}
+.est-tabla-registro tbody th,
+.est-tabla-registro tfoot th {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.est-tabla-registro tfoot td,
+.est-tabla-registro tfoot th {
+  font-weight: 700;
+  border-top: 2px solid var(--rule);
+}
+.est-texto {
+  text-align: left !important;
+  white-space: normal !important;
+  min-width: 8rem;
+}
+.est-propias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.est-propias li {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.est-propias small {
+  color: var(--ink-2);
+}
+.est-propia-quitada input {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.est-propia-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }

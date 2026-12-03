@@ -100,6 +100,37 @@ r = await fmtR('ADMIN_C', { mensual_codigo: 'REG-SST-ES-01', mensual_version: '0
 const fl = (await s.GESTOR_C2.from('est_config').select('estandar, mensual_codigo, trimestral_aprobado').eq('empresa_id', EMPRESA)).data?.[0]
 comprobar('El general los guarda, la fórmula se mantiene y los gestores los leen', !r.error && fl?.mensual_codigo === 'REG-SST-ES-01' && fl.trimestral_aprobado === '2026-01-15' && fl.estandar === 'ansi', r.error?.message)
 
+console.log('\n── 6c. Columnas opcionales y columnas propias')
+const ocu = (n, o) => s[n].rpc('est_guardar_ocultas', { p_ocultas: o })
+comprobar('El admin de sede no oculta columnas', NEGADO(await ocu('ADMSEDE_C1', ['hht_terceros'])))
+comprobar('Las horas propias no se pueden ocultar', Boolean((await ocu('ADMIN_C', ['hht_propias'])).error))
+r = await ocu('ADMIN_C', ['hht_terceros', 'transito'])
+const oc = (await s.GESTOR_C2.from('est_config').select('ocultas, estandar').eq('empresa_id', EMPRESA)).data?.[0]
+comprobar('El general oculta horas de terceros y tránsito, y la fórmula se mantiene', !r.error && oc?.ocultas.length === 2 && oc.estandar === 'ansi', r.error?.message)
+const col = (n, c) => s[n].rpc('est_guardar_columna', { p_id: null, p_nombre: c.nombre, p_tipo: c.tipo, p_acumula: c.acumula ?? false, p_activa: true })
+comprobar('El admin de sede no crea columnas', NEGADO(await col('ADMSEDE_C1', { nombre: 'Prueba', tipo: 'texto' })))
+comprobar('Un tipo inventado se rechaza', Boolean((await col('ADMIN_C', { nombre: 'Prueba rara', tipo: 'fecha' })).error))
+const cNum = await col('ADMIN_C', { nombre: `Primeros auxilios ${Date.now()}`, tipo: 'numero', acumula: true })
+const cTxt = await col('ADMIN_C', { nombre: `Observación ${Date.now()}`, tipo: 'texto', acumula: true })
+comprobar('El general crea una columna de número que suma y una de texto', !cNum.error && !cTxt.error, cNum.error?.message ?? cTxt.error?.message)
+const cols = (await s.GESTOR_C2.from('est_columnas').select('id, tipo, acumula').eq('empresa_id', EMPRESA)).data ?? []
+comprobar('Una columna de texto nunca «suma»', cols.find((c) => c.id === cTxt.data)?.acumula === false)
+comprobar('Un nombre repetido se rechaza', Boolean((await s.ADMIN_C.rpc('est_guardar_columna', { p_id: null, p_nombre: cols.length ? (await s.ADMIN_C.from('est_columnas').select('nombre').eq('id', cNum.data).single()).data.nombre : 'x', p_tipo: 'texto', p_acumula: false, p_activa: true })).error))
+const conExtra = (extra) => s.ADMSEDE_C1.rpc('est_guardar_mes', { p_sede: S1, p_anio: A, p_mes: 4, p_datos: { ...datos(), extra } })
+r = await conExtra({ [cNum.data]: '3', [cTxt.data]: 'Charla de orden y limpieza' })
+const fx = (await s.ADMSEDE_C1.from('est_meses').select('extra').eq('sede_id', S1).eq('anio', A).eq('mes', 4)).data?.[0]?.extra
+comprobar('El mes guarda las columnas propias (número como número)', !r.error && fx?.[cNum.data] === 3 && fx?.[cTxt.data] === 'Charla de orden y limpieza', r.error?.message)
+comprobar('Una columna inventada se rechaza', Boolean((await conExtra({ [crypto.randomUUID()]: 1 })).error))
+comprobar('Texto en una columna de número se rechaza', Boolean((await conExtra({ [cNum.data]: 'tres' })).error))
+await s.ADMIN_C.rpc('est_guardar_columna', { p_id: cTxt.data, p_nombre: (await s.ADMIN_C.from('est_columnas').select('nombre').eq('id', cTxt.data).single()).data.nombre, p_tipo: 'texto', p_acumula: false, p_activa: false })
+comprobar('Una columna quitada ya no se llena', Boolean((await conExtra({ [cTxt.data]: 'x' })).error))
+r = await conExtra({ [cNum.data]: '5' })
+const fx2 = (await s.ADMSEDE_C1.from('est_meses').select('extra').eq('sede_id', S1).eq('anio', A).eq('mes', 4)).data?.[0]?.extra
+comprobar('Lo llenado en una columna quitada se conserva', !r.error && fx2?.[cNum.data] === 5 && fx2?.[cTxt.data] === 'Charla de orden y limpieza', r.error?.message)
+comprobar('Otra empresa no ve las columnas propias', ((await s.ADMIN_A.from('est_columnas').select('id').eq('empresa_id', EMPRESA)).data ?? []).length === 0)
+await s.ADMIN_C.rpc('est_borrar_mes', { p_sede: S1, p_anio: A, p_mes: 4 })
+await ocu('ADMIN_C', [])
+
 console.log('\n── 7. Objetivos')
 const obj = (n, sede, d) => s[n].rpc('est_guardar_objetivo', { p_sede: sede, p_anio: A, p_datos: d })
 r = await obj('ADMSEDE_C1', S1, { modo: 'porcentaje', porcentaje: '10' })
@@ -141,6 +172,6 @@ await s.ADMIN_C.rpc('est_guardar_formato', { p_datos: {} })
 comprobar('El usuario no puede borrar meses', NEGADO(await s.USUARIO_C1.rpc('est_borrar_mes', { p_sede: S1, p_anio: A, p_mes: 1 })))
 comprobar('Se borran los meses de prueba', (await filas('ADMIN_C', 'est_meses')).length === 0)
 comprobar('Se borran los objetivos de prueba', (await filas('ADMIN_C', 'est_objetivos')).length === 0)
-// Los textos trimestrales de prueba (2025) se borran desde la base de datos al terminar (no hay acción para borrarlos en la app).
+// Los textos trimestrales y las columnas propias de prueba se borran desde la base de datos al terminar (la app no los borra).
 
 resumen()
