@@ -81,6 +81,9 @@ export type Repetible = {
   activa_con?: string | null // clave de un punto Sí/No que lo activa con «Sí» (vacío = siempre)
   minimo: number // filas mínimas cuando está activo
   genera_hallazgo: boolean // cada fila genera un hallazgo
+  // Botiquín (03/12/2026): cada fila es un medicamento o insumo; genera hallazgo (y pide acción) solo si falta cantidad, está vencido,
+  // vence en 2 meses o menos, o el inspector lo marca X. Ver problemasBotiquin() en motor.ts.
+  botiquin?: boolean | null
 }
 
 export type Seccion = {

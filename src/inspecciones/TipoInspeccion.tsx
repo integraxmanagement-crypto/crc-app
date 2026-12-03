@@ -12,6 +12,7 @@ import { hoyLocal } from './ayudas'
 import { Hallazgos } from '../hallazgos/Hallazgos'
 import { type Unidad, unidadesAsignables } from '../usuarios/datos'
 import { Extintores } from './Extintores'
+import { Botiquines } from './Botiquines'
 import { FiltroPeriodo } from './FiltroPeriodo'
 import type { Frecuencia } from '../formatos/base'
 import { periodoInicial, rangoPeriodo } from './periodos'
@@ -61,6 +62,8 @@ export function TipoInspeccion({ id, empresaId, cuenta, gestiona, online, abrir 
   const esIpf = Boolean(formato?.version.receta.secciones.some((s) => s.puntos.some((p) => p.clave.startsWith('IPF-'))))
   const esLoto = Boolean(formato?.version.receta.secciones.some((s) => s.puntos.some((p) => p.clave.startsWith('LOTO-'))))
   const esExtintor = Boolean(formato && copia?.tipos.find((t) => t.id === formato.plantilla.tipo_activo_id)?.nombre.toLowerCase().startsWith('extintor'))
+  // Botiquines (03/12/2026): su propia pantalla (cumplimiento, vencimientos, ficha con su lista, catastro y registro).
+  const esBotiquin = Boolean(formato?.version.receta.secciones.some((s) => s.repetible?.botiquin))
 
   // Motobomba y electrobomba comparten una sola pantalla, «Inspección de bomba contra incendio».
   if (esBomba) return <BombasIncendio abrir={abrir} empresaId={empresaId} cuenta={cuenta} gestiona={gestiona} online={online} />
@@ -82,7 +85,7 @@ export function TipoInspeccion({ id, empresaId, cuenta, gestiona, online, abrir 
               <p>Se inspecciona de forma {NOMBRE_FRECUENCIA[formato.plantilla.frecuencia].toLowerCase()}.</p>
             </div>
             <span className="acciones">
-              {!esExtintor && !esDaci && !esCaseta && !esLoto && !esIpf && (
+              {!esExtintor && !esDaci && !esCaseta && !esLoto && !esIpf && !esBotiquin && (
                 <button className="btn-sec" type="button" aria-pressed={porMes} onClick={() => setPorMes((x) => !x)}>
                   <CalendarDays size={18} aria-hidden="true" /> Ver por mes
                 </button>
@@ -92,7 +95,7 @@ export function TipoInspeccion({ id, empresaId, cuenta, gestiona, online, abrir 
                   <Upload size={18} aria-hidden="true" /> Cargar equipos
                 </button>
               )}
-              {!esLoto && !esIpf && !esCaseta && !esExtintor && !esDaci && <button className="btn" type="button" onClick={() => ir(`/inspecciones/nueva/${id}`)}>
+              {!esLoto && !esIpf && !esCaseta && !esExtintor && !esDaci && !esBotiquin && <button className="btn" type="button" onClick={() => ir(`/inspecciones/nueva/${id}`)}>
                 <FilePlus2 size={18} aria-hidden="true" /> Nueva inspección
               </button>}
             </span>
@@ -144,6 +147,7 @@ export function TipoInspeccion({ id, empresaId, cuenta, gestiona, online, abrir 
           {esExtintor || esDaci || esCaseta ? (
             <Extintores key={cargaVersion} variante={esExtintor ? 'extintor' : esCaseta ? 'caseta' : 'daci'} empresaId={empresaId} cuenta={cuenta} gestiona={gestiona} online={online} copia={copia} formato={formato} vistaInicial={abrir === 'registro' ? 'registro' : undefined} alCargar={cargaMasiva && (esExtintor || esCaseta || esDaci) ? () => setCargando(true) : undefined} />
           ) : null}
+          {esBotiquin && <Botiquines key={cargaVersion} empresaId={empresaId} cuenta={cuenta} online={online} copia={copia} formato={formato} />}
           {/* En la eficacia del LOTO no se muestra «En este equipo» (pedido del dueño, 29/10/2026). */}
           {!esLoto && !esDaci && !esCaseta && (borradores.length > 0 || cola.length > 0) && (
             <Seccion titulo="En este equipo">
@@ -153,7 +157,7 @@ export function TipoInspeccion({ id, empresaId, cuenta, gestiona, online, abrir 
               </ul>
             </Seccion>
           )}
-          {!esExtintor && !esDaci && !esCaseta && !esLoto && !esIpf && (
+          {!esExtintor && !esDaci && !esCaseta && !esLoto && !esIpf && !esBotiquin && (
             <Seccion titulo="Inspecciones recibidas">
               <ListaRecibidas recibidas={recibidas?.filter((i) => i.plantilla_id === id) ?? null} error={error} online={online} />
             </Seccion>

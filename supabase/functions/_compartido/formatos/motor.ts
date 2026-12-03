@@ -98,6 +98,54 @@ export function textoVencido(campo: string, r: Receta): string {
   return `${campo.replace(/_/g, ' ')} vencido`
 }
 
+// ───── Botiquín (03/12/2026) ─────
+// Claves fijas de las filas de un bloque «botiquín»: cada fila es un medicamento o insumo del botiquín.
+export const BQ = { id: 'BQ-ID', nombre: 'BQ-NOMBRE', necesaria: 'BQ-NEC', existente: 'BQ-EXI', vence: 'BQ-VENCE', estado: 'BQ-EST' } as const
+export const NO_APLICA = 'No aplica'
+export const MESES_AVISO = 2 // «por vencer»: vence dentro de los próximos 2 meses
+
+/** Vencimiento escrito como «MM/AAAA» (vence ese mes), «DD/MM/AAAA» (vence ese día) o «No aplica»/vacío (no vence). */
+export function venceDe(texto: unknown): { tipo: 'mes' | 'dia'; anio: number; mes: number; dia: number } | null {
+  const t = String(texto ?? '').trim()
+  let m = t.match(/^(\d{1,2})\/(\d{4})$/)
+  if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12) return { tipo: 'mes', anio: Number(m[2]), mes: Number(m[1]), dia: 0 }
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31) return { tipo: 'dia', anio: Number(m[3]), mes: Number(m[2]), dia: Number(m[1]) }
+  return null
+}
+/** ¿El texto del vencimiento es válido? (vacío o «No aplica» también). */
+export const venceValido = (texto: unknown) => {
+  const t = String(texto ?? '').trim()
+  return !t || t.toLowerCase() === NO_APLICA.toLowerCase() || venceDe(t) !== null
+}
+/** Estado del vencimiento en una fecha AAAA-MM-DD: vencido, por vencer (2 meses) o al día; null si no vence. */
+export function estadoVence(texto: unknown, fecha: string): 'vencido' | 'por_vencer' | 'al_dia' | null {
+  const v = venceDe(texto)
+  if (!v) return null
+  const fy = Number(fecha.slice(0, 4)), fm = Number(fecha.slice(5, 7)), fd = Number(fecha.slice(8, 10))
+  if (v.tipo === 'mes') {
+    const dif = v.anio * 12 + v.mes - (fy * 12 + fm) // meses que faltan (0 = vence este mes)
+    if (dif < 0) return 'vencido'
+    return dif <= MESES_AVISO ? 'por_vencer' : 'al_dia'
+  }
+  const dia = (a: number, m: number, d: number) => Date.UTC(a, m - 1, d)
+  const vence = dia(v.anio, v.mes, v.dia)
+  if (vence < dia(fy, fm, fd)) return 'vencido'
+  return vence <= dia(fy, fm + MESES_AVISO, fd) ? 'por_vencer' : 'al_dia'
+}
+/** Lo que está mal en un medicamento del botiquín en la fecha de la inspección (vacío = conforme). */
+export function problemasBotiquin(fila: Fila, fecha: string): string[] {
+  const num = (k: string) => { const v = fila[k]?.valor; return typeof v === 'number' ? v : v == null || v === '' ? null : Number(v) }
+  const salida: string[] = []
+  const nec = num(BQ.necesaria), exi = num(BQ.existente)
+  if (nec != null && exi != null && exi < nec) salida.push(`faltan ${nec - exi} (necesaria ${nec}, existente ${exi})`)
+  const e = estadoVence(fila[BQ.vence]?.valor, fecha)
+  if (e === 'vencido') salida.push(`vencido (${fila[BQ.vence]?.valor})`)
+  else if (e === 'por_vencer') salida.push(`por vencer (${fila[BQ.vence]?.valor})`)
+  if (fila[BQ.estado]?.valor === 'no') salida.push('no conforme')
+  return salida
+}
+
 /** Calcula todo lo de una inspección. Misma entrada → mismo resultado, en el celular y en el servidor. */
 export function evaluar(r: Receta, e: Entrada): Evaluacion {
   const subtipo = e.activo?.subtipo ?? null
@@ -138,6 +186,17 @@ export function evaluar(r: Receta, e: Entrada): Evaluacion {
       faltan.push(`${s.titulo}: agrega al menos ${s.repetible?.minimo} fila(s).`)
     filas.forEach((fila, i) => {
       for (const p of s.puntos) revisar(p, fila[p.clave], `${s.titulo} ${i + 1} · ${p.texto || p.clave}`)
+      if (s.repetible?.botiquin) {
+        // Botiquín: solo los medicamentos con faltante, vencidos, por vencer o marcados X generan plan de acción, y lo piden.
+        const nombre = String(fila[BQ.nombre]?.valor ?? '').trim() || `Fila ${i + 1}`
+        if (!venceValido(fila[BQ.vence]?.valor)) faltan.push(`${nombre}: escribe el vencimiento como MM/AAAA, DD/MM/AAAA o «No aplica».`)
+        const mal = problemasBotiquin(fila, e.fecha)
+        if (!mal.length) return
+        const a = fila[BQ.estado]?.accion
+        if (!a || vacio(a.texto) || !a.responsable || !a.plazo) faltan.push(`${nombre}: completa la acción correctiva, el responsable y el plazo.`)
+        hallazgos.push({ origen: 'fila', clave: s.clave, fila: i, texto: [`${nombre}: ${mal.join(', ')}`, fila[BQ.estado]?.obs].filter((t) => !vacio(t ?? null)).join(' · '), accion: a ?? null })
+        return
+      }
       if (s.repetible?.genera_hallazgo) {
         const textos = s.puntos.filter((p) => p.tipo === 'texto' || p.tipo === 'texto_largo').map((p) => fila[p.clave]?.valor).filter((v) => !vacio(v))
         const responsable = s.puntos.find((p) => p.tipo === 'persona')
@@ -193,7 +252,11 @@ export function evaluar(r: Receta, e: Entrada): Evaluacion {
     } else if (g.tipo === 'respuesta') cumple = e.respuestas[g.clave]?.valor === g.valor
     else if (g.tipo === 'observacion') cumple = !vacio(e.observacion ?? null)
     else if (g.tipo === 'fuera_rango') cumple = puntos.some((p) => fueraDeRango(p, e.respuestas[p.clave]?.valor ?? null))
-    else if (g.tipo === 'filas') cumple = (filasActivas[g.seccion]?.length ?? 0) > 0
+    else if (g.tipo === 'filas') {
+      const sec = secciones.find((x) => x.clave === g.seccion)
+      const lista = filasActivas[g.seccion] ?? []
+      cumple = sec?.repetible?.botiquin ? lista.some((f) => problemasBotiquin(f, e.fecha).length > 0) : lista.length > 0
+    }
     if (cumple) {
       regla = i
       break

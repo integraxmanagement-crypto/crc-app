@@ -15,6 +15,7 @@ import { espacioLleno, hoyLocal, ordenarUnidades, useUso } from './ayudas'
 import { esBombaIncendio } from './BombasIncendio'
 import { agruparPorCategoria } from './categorias'
 import { esInspeccionDirecta } from './directa'
+import { filaDeInsumo } from './botiquin'
 
 const fechaCorta = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`
 const hora = (iso: string) => new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -390,7 +391,11 @@ function NuevaInspeccion({ copia, cuenta, preset, onCancelar }: { copia: CopiaLo
         : null,
       // Los puntos con valor por defecto (IPF: objetivo de la inspección) ya vienen escritos; se pueden cambiar.
       respuestas: Object.fromEntries(todosLosPuntos(f.version.receta).filter((x) => x.punto.valor_defecto && !x.seccion.repetible).map((x) => [x.punto.clave, { valor: x.punto.valor_defecto! }])),
-      filas: {},
+      // Botiquín (03/12/2026): la inspección empieza con la lista de medicamentos del botiquín.
+      filas: activo && f.version.receta.secciones.some((x) => x.repetible?.botiquin)
+        ? Object.fromEntries(f.version.receta.secciones.filter((x) => x.repetible?.botiquin)
+            .map((x) => [x.clave, (copia.insumos ?? []).filter((y) => y.activo_id === activo.id).sort((p, q) => p.orden - q.orden).map(filaDeInsumo)]))
+        : {},
       observacion: '',
       fecha: hoyLocal(),
       iniciada_en: ahora,

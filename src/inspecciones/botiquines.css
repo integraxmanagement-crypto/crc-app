@@ -1,0 +1,129 @@
+/* Botiquines (03/12/2026). Usa los colores de la app (index.css); en su propio archivo para no tocar los estilos generales. */
+.bq-filas {
+  display: grid;
+  gap: 0.6rem;
+}
+.bq-fila.bq-mal {
+  border-left: 4px solid var(--mal-fg, #b3261e);
+}
+.bq-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  align-items: start;
+}
+.bq-nombre {
+  flex: 1;
+  min-width: 0;
+}
+.bq-vence-op {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+.bq-aviso {
+  color: var(--mal-fg, #b3261e);
+}
+.bq-chip {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bq-chip-mal {
+  background: var(--mal-bg);
+  color: var(--mal-fg, #b3261e);
+}
+.bq-chip-aviso {
+  background: var(--aviso-bg);
+  color: var(--aviso-fg, #8a5a00);
+}
+.bq-conforme {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bq-conforme legend {
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+.bq-conforme button[aria-pressed='true'] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+}
+.bq-accion {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  background: var(--mal-bg);
+}
+.bq-problemas {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+  color: var(--mal-fg, #b3261e);
+}
+.bq-ficha {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.bq-ficha h3,
+.bq-ficha h4 {
+  margin: 0;
+}
+.bq-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.6rem;
+  align-items: end;
+}
+.bq-form .acciones {
+  grid-column: 1 / -1;
+}
+.bq-tabla-caja {
+  overflow-x: auto;
+}
+.bq-catastro th[scope='row'] {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+.bq-catastro td {
+  text-align: center;
+}
+.bq-boton-fila {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+.bq-boton-fila[aria-pressed='true'] {
+  border-color: currentColor;
+  box-shadow: 0 0 0 1px currentColor;
+}
+.bq-boton-fila small {
+  color: var(--ink-2);
+}
+.bq-acciones-celda {
+  white-space: nowrap;
+}

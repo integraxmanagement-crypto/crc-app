@@ -6,6 +6,7 @@ import type { Unidad } from '../usuarios/datos'
 import { type CondicionAbierta, condicionesAbiertasIpf, enlaceFotoCondicion } from '../condiciones/datos'
 import { Aviso } from '../empresas/campos'
 import { type Fila, type Respuesta, evaluar, puntoVisible, textoVencido, repetibleActivo, seccionesVisibles, sinOcultas } from '../formatos/motor'
+import { FilasBotiquin } from './FilasBotiquin'
 import type { Punto } from '../formatos/receta'
 import { useOnline } from '../hooks'
 import { ir } from '../ruta'
@@ -273,7 +274,11 @@ export function Llenar({ id, cuenta, sinEspacio }: { id: string; cuenta: string;
               {!abiertas && <small className="ayuda">{b.unidad_id ? (navigator.onLine ? 'Buscando las condiciones abiertas del área…' : 'Necesitas señal para traer las condiciones de la matriz.') : 'Elige el área de la inspección para traer sus condiciones abiertas.'}</small>}
             </div>
           )}
-          {s.repetible ? (
+          {/* Botiquín (03/12/2026): los medicamentos del botiquín, con su propia pantalla. */}
+          {s.repetible?.botiquin ? (
+            <FilasBotiquin filas={b.filas[s.clave] ?? []} fecha={b.fecha} personas={personas}
+              onCambio={(filas) => cambiar((x) => ({ ...x, filas: { ...x.filas, [s.clave]: filas } }))} />
+          ) : s.repetible ? (
             repetibleActivo(s, contados!.respuestas) ? (
               <>
                 {(b.filas[s.clave] ?? []).map((fila, i) => (

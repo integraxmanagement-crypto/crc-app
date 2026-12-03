@@ -22,6 +22,7 @@ export type FormatoLocal = {
   excel: { ruta: string; nombre_archivo: string; marcas: string[] } | null
 }
 export type ActivoLocal = { id: string; responsable_id: string | null; tipo_id: string; numero: number; codigo: string; subtipo: string | null; sede_id: string; unidad_id: string | null; ubicacion_id: string | null; datos: Record<string, string | number>; dotacion: Record<string, number> }
+export type InsumoLocal = { id: string; activo_id: string; nombre: string; cantidad: number; vence: string; orden: number }
 export type CopiaLocal = {
   id: string // copia:<cuenta>:<empresa>
   cuenta: string
@@ -36,6 +37,8 @@ export type CopiaLocal = {
   ubicaciones: { id: string; sede_id: string; unidad_id: string | null; nombre: string }[]
   listas: { codigo: string; valores: string[] }[]
   personas: { persona_id: string; apellidos_nombres: string; puesto: string | null }[]
+  // Medicamentos de cada botiquín (03/12/2026): con ellos empieza su inspección, también sin señal.
+  insumos?: InsumoLocal[]
 }
 
 const idCopia = (cuenta: string, empresa: string) => `copia:${cuenta}:${empresa}`
@@ -56,7 +59,7 @@ export async function bajarCopia(cuenta: string, empresa: string): Promise<Copia
       if (r.error) throw new Error(r.error.message)
       return r.data as never
     })
-  const [emp, plantillas, excel, tipos, activos, sedes, unidades, ubicaciones, listas, personas, mias, trabajadores] = await Promise.all([
+  const [emp, plantillas, excel, tipos, activos, sedes, unidades, ubicaciones, listas, personas, mias, trabajadores, insumos] = await Promise.all([
     sel(c.from('empresas').select('razon_social, ruc, domicilio_direccion, domicilio_distrito, domicilio_provincia, domicilio_departamento, actividad_texto, logo_positivo, logo_negativo').eq('id', empresa).single()),
     sel(c.from('plantillas').select('id, nombre, aplica_a, tipo_activo_id, frecuencia, vigente, versiones:plantillas_versiones(id, numero, estado, codigo_formato, version_formato, fecha_aprobacion, logo, receta)').eq('empresa_id', empresa).eq('vigente', true)),
     sel(c.from('plantillas_excel').select('plantilla_id, ruta, nombre_archivo, marcas').eq('empresa_id', empresa)),
@@ -71,6 +74,7 @@ export async function bajarCopia(cuenta: string, empresa: string): Promise<Copia
     sel(c.from('vinculos_sedes').select('sede_id, vinculos!inner(persona_id, estado)').eq('empresa_id', empresa).eq('vinculos.persona_id', cuenta).eq('vinculos.estado', 'activo')),
     // N.º de trabajadores de la empresa (automático o manual): va solo en todos los formatos que lo piden.
     c.rpc('numero_trabajadores', { p_empresa: empresa }).then((r) => (r.error ? null : (r.data as number | null)), () => null),
+    sel(c.from('bot_insumos').select('id, activo_id, nombre, cantidad, vence, orden').eq('empresa_id', empresa).eq('vigente', true).order('orden')),
   ])
   type P = { id: string; nombre: string; aplica_a: 'activo' | 'area'; tipo_activo_id: string | null; frecuencia: Frecuencia; versiones: (FormatoLocal['version'] & { estado: string })[] }
   const e = emp as Record<string, string | null>
@@ -109,6 +113,7 @@ export async function bajarCopia(cuenta: string, empresa: string): Promise<Copia
       valores: l.valores.filter((v) => v.vigente).sort((a, b) => a.orden - b.orden).map((v) => v.nombre),
     })),
     personas: personas as CopiaLocal['personas'],
+    insumos: insumos as InsumoLocal[],
   }
   await guardar('datos', copia)
   // El Excel de cada formato y los logos también quedan en el equipo (para armar la hoja sin señal).

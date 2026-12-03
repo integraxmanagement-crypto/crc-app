@@ -38,6 +38,8 @@ export const CAMPOS_TIPO_NUEVO: CampoFicha[] = [
 ]
 
 export const TIPOS_ACTIVO_BASE: TipoActivoBase[] = [
+  // Botiquín (03/12/2026): su número de orden sale en el registro («Botiquín N° 3»); sus medicamentos van en su propia lista (bot_insumos).
+  { codigo: 'botiquin', nombre: 'Botiquín', subtipos: [], dotacion: false, campos: [] },
   {
     codigo: 'extintor',
     nombre: 'Extintor',
@@ -483,4 +485,35 @@ const ipf: PlantillaBase = {
   }),
 }
 
-export const PLANTILLAS_BASE: PlantillaBase[] = [extintores, car, motobomba, electrobomba, daci, loto, ipf]
+// ───── Botiquines (pedido del dueño, 03/12/2026) ─────
+// Formato del dueño («INSPECCIÓN Y CONTROL DE BOTIQUINES»): 1 inspección = 1 botiquín, cada mes. Cada fila es un medicamento o insumo
+// del botiquín (su lista propia, que se trae al empezar): cantidad necesaria y existente, vencimiento y observaciones. Faltante, vencido,
+// por vencer (2 meses) o X del inspector generan plan de acción con responsable y plazo. El registro firmado va en el del período.
+const bq = (clave: string, texto: string, tipo: TipoRespuesta, m: Marcas = {}) => p(clave, texto, { tipo, ...m })
+const botiquines: PlantillaBase = {
+  codigo: 'botiquines',
+  nombre: 'Inspección de botiquines',
+  descripcion: '1 inspección = 1 botiquín, cada mes. Revisa cada medicamento o insumo: cantidad existente frente a la necesaria y vencimiento. Faltantes, vencidos o por vencer (2 meses) generan plan de acción.',
+  aplica_a: 'activo',
+  tipo_activo: 'botiquin',
+  frecuencia: 'mensual',
+  receta: recetaBase({
+    firmas: [],
+    observacion_general: false,
+    secciones: [
+      sec('insumos', 'Medicamentos e insumos', [
+        bq('BQ-ID', 'Identificador del medicamento', 'texto', { obligatorio: false }),
+        bq('BQ-NOMBRE', 'Medicamento o insumo', 'texto'),
+        bq('BQ-NEC', 'Cantidad necesaria', 'numero', { min: 0 }),
+        bq('BQ-EXI', 'Cantidad existente', 'numero', { min: 0 }),
+        bq('BQ-VENCE', 'Fecha de vencimiento (MM/AAAA, DD/MM/AAAA o «No aplica»)', 'texto'),
+        p('BQ-EST', 'Conforme (X = no conforme)', { obligatorio: false }),
+      ], { repetible: { activa_con: null, minimo: 1, genera_hallazgo: false, botiquin: true } }),
+      sec('cierre', 'Cierre', [bq('BQ-R01', 'Conclusiones y recomendaciones', 'texto_largo', { obligatorio: false })]),
+    ],
+    reglas: [{ tipo: 'filas', etiqueta: 'No conforme', seccion: 'insumos' }],
+    resultado_defecto: 'Conforme',
+  }),
+}
+
+export const PLANTILLAS_BASE: PlantillaBase[] = [extintores, car, motobomba, electrobomba, daci, loto, ipf, botiquines]

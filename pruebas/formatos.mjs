@@ -62,7 +62,7 @@ seccion('2. Contenido base de CRC: lo ven todos, nadie de una empresa lo cambia'
 {
   const u = s.USUARIO_A2
   const pl = await u.from('plantillas').select('codigo, vigente').is('empresa_id', null)
-  comprobar('Usuario A2 ve las 7 plantillas base vigentes (la genérica de bombas está retirada)', pl.data?.filter((x) => x.vigente).length === 7 && !pl.data?.some((x) => x.vigente && x.codigo === 'bombas'), `${pl.data?.filter((x) => x.vigente).length}`)
+  comprobar('Usuario A2 ve las 8 plantillas base vigentes (con botiquines, 03/12/2026; la genérica de bombas está retirada)', pl.data?.filter((x) => x.vigente).length === 8 && !pl.data?.some((x) => x.vigente && x.codigo === 'bombas'), `${pl.data?.filter((x) => x.vigente).length}`)
   const vs = await s.ADMIN_B.from('plantillas_versiones').select('receta, huella, estado, plantillas(codigo)').is('empresa_id', null)
   const iguales = PLANTILLAS_BASE.every((p) => {
     const v = vs.data.find((x) => x.plantillas.codigo === p.codigo && x.estado === 'vigente')
@@ -70,7 +70,7 @@ seccion('2. Contenido base de CRC: lo ven todos, nadie de una empresa lo cambia'
   })
   comprobar('Las 6 recetas guardadas son idénticas al anexo (src/formatos/base.ts) y están publicadas con huella', iguales)
   const tipos = await u.from('tipos_activo').select('codigo').is('empresa_id', null)
-  comprobar('Hay 6 tipos de activo base', tipos.data?.length === 6)
+  comprobar('Hay 7 tipos de activo base (con botiquín, 03/12/2026)', tipos.data?.length === 7)
   const vbase = (await s.ADMIN_A.from('plantillas_versiones').select('id').is('empresa_id', null).limit(1).single()).data.id
   const r1 = await s.ADMIN_A.rpc('guardar_borrador', { p_version: vbase, p_datos: { receta: PLANTILLAS_BASE[0].receta } })
   comprobar('Admin A no puede editar una versión base', NO_AUTORIZADO(r1), r1.error?.message)

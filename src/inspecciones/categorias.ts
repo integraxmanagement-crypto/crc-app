@@ -15,7 +15,7 @@ export const CATEGORIAS: { clave: Categoria; nombre: string; vacio: string }[] =
 export function categoriaDe(nombre: string): Categoria {
   if (/seguridad ocupacional|\(IPF\)|bloqueo|\(LOTO\)/i.test(nombre)) return 'seguridad'
   if (/caseta|extintor|DACI|alarma contra incendio|bomba/i.test(nombre)) return 'emergencias'
-  if (/salud|ergonom|ocupacional.*salud/i.test(nombre)) return 'salud'
+  if (/salud|ergonom|ocupacional.*salud|botiqu/i.test(nombre)) return 'salud'
   return 'otras'
 }
 
