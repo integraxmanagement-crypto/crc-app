@@ -7,6 +7,7 @@ import { type CondicionAbierta, condicionesAbiertasIpf, enlaceFotoCondicion } fr
 import { Aviso } from '../empresas/campos'
 import { type Fila, type Respuesta, evaluar, puntoVisible, textoVencido, repetibleActivo, seccionesVisibles, sinOcultas } from '../formatos/motor'
 import { FilasBotiquin } from './FilasBotiquin'
+import { BuscarResponsable } from './BuscarResponsable'
 import type { Punto } from '../formatos/receta'
 import { useOnline } from '../hooks'
 import { ir } from '../ruta'
@@ -532,14 +533,8 @@ export function PuntoCampo({ punto: p, respuesta, listas, personas, cantidad, ca
       {noCumple && p.pide_accion && (
         <div className="fila3">
           <input type="text" placeholder="Acción correctiva" aria-label="Acción correctiva" maxLength={300} value={r.accion?.texto ?? ''} onChange={(e) => accion({ texto: e.target.value })} />
-          <select aria-label="Responsable" value={r.accion?.responsable ?? ''} onChange={(e) => accion({ responsable: e.target.value || null })}>
-            <option value="">— Responsable —</option>
-            {personas.map((x) => (
-              <option key={x.persona_id} value={x.persona_id}>
-                {x.apellidos_nombres}
-              </option>
-            ))}
-          </select>
+          {/* Responsable con buscador en vez de la lista de todos los trabajadores (04/12/2026). */}
+          <BuscarResponsable personas={personas} valor={r.accion?.responsable ?? null} onCambio={(id) => accion({ responsable: id })} />
           <input type="date" aria-label="Plazo" value={r.accion?.plazo ?? ''} onChange={(e) => accion({ plazo: e.target.value || null })} />
         </div>
       )}

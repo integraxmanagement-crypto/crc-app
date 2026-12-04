@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { mensaje } from '../empresas/datos'
 import { BQ, type Fila, NO_APLICA, type Respuesta, estadoVence, problemasBotiquin, venceValido } from '../formatos/motor'
 import { supabase } from '../supabase'
+import { BuscarResponsable } from './BuscarResponsable'
 import './botiquines.css'
 
 /**
@@ -107,10 +108,7 @@ export function FilasBotiquin({ filas, fecha, personas, onCambio }: Props) {
                 <p className="bq-problemas">Plan de acción: {mal.join(' · ')}</p>
                 <input type="text" placeholder="Acción correctiva" aria-label="Acción correctiva" maxLength={300} value={r.accion?.texto ?? ''}
                   onChange={(e) => accion(i, { texto: e.target.value })} />
-                <select aria-label="Responsable" value={r.accion?.responsable ?? ''} onChange={(e) => accion(i, { responsable: e.target.value || null })}>
-                  <option value="">Responsable…</option>
-                  {personas.map((x) => <option key={x.persona_id} value={x.persona_id}>{x.apellidos_nombres}</option>)}
-                </select>
+                <BuscarResponsable personas={personas} valor={r.accion?.responsable ?? null} onCambio={(id) => accion(i, { responsable: id })} />
                 <input type="date" aria-label="Plazo" value={r.accion?.plazo ?? ''} onChange={(e) => accion(i, { plazo: e.target.value || null })} />
               </div>
             )}

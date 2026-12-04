@@ -382,7 +382,9 @@ function Catastro({ botiquines, insumos, nombreUbic }: { botiquines: ActivoBq[];
   if (!botiquines.length) return <p className="nota">Todavía no hay botiquines. Créalos en «Activos y listas» con el tipo «Botiquín».</p>
   // Una fila por medicamento (sin repetir por mayúsculas o tildes), en el orden en que aparecen.
   const nombres: { clave: string; nombre: string }[] = []
-  for (const x of [...insumos].sort((a, b) => a.orden - b.orden)) {
+  // Solo los medicamentos de los botiquines que se muestran (los dados de baja no cuentan).
+  const vigentes = new Set(botiquines.map((b) => b.id))
+  for (const x of insumos.filter((i) => vigentes.has(i.activo_id)).sort((a, b) => a.orden - b.orden)) {
     const clave = sinTildes(x.nombre)
     if (!nombres.some((n) => n.clave === clave)) nombres.push({ clave, nombre: x.nombre })
   }

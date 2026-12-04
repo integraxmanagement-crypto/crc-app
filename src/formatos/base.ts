@@ -509,7 +509,11 @@ const botiquines: PlantillaBase = {
         bq('BQ-VENCE', 'Fecha de vencimiento (MM/AAAA, DD/MM/AAAA o «No aplica»)', 'texto'),
         p('BQ-EST', 'Conforme (X = no conforme)', { obligatorio: false }),
       ], { repetible: { activa_con: null, minimo: 1, genera_hallazgo: false, botiquin: true } }),
-      sec('cierre', 'Cierre', [bq('BQ-R01', 'Conclusiones y recomendaciones', 'texto_largo', { obligatorio: false })]),
+      // El formato del dueño pide escribir el resultado y las conclusiones y recomendaciones: son obligatorios (04/12/2026).
+      sec('cierre', 'Cierre', [
+        bq('BQ-R00', 'Resultado de la inspección', 'texto_largo'),
+        bq('BQ-R01', 'Conclusiones y recomendaciones', 'texto_largo'),
+      ]),
     ],
     reglas: [{ tipo: 'filas', etiqueta: 'No conforme', seccion: 'insumos' }],
     resultado_defecto: 'Conforme',

@@ -127,3 +127,64 @@
 .bq-acciones-celda {
   white-space: nowrap;
 }
+
+/* Catastro: el nombre del medicamento es un th que hereda el texto blanco de .tabla th; con fondo claro quedaba invisible (04/12/2026). */
+.bq-catastro th[scope='row'] {
+  color: var(--ink);
+  font-weight: 600;
+  border-right: 1px solid var(--rule);
+}
+
+/* Responsable con buscador (04/12/2026) */
+.bq-resp {
+  position: relative;
+}
+.bq-resp-lista {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 2px 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  min-width: min(18rem, 90vw);
+  max-height: 14rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.15);
+}
+.bq-resp-lista button {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bq-resp-lista button:hover,
+.bq-resp-lista button:focus-visible {
+  background: var(--surface-2);
+}
+.bq-resp-vacio {
+  padding: 0.4rem 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+.bq-resp-elegido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}

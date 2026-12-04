@@ -38,6 +38,18 @@ if (!version) {
   if (p.error) throw new Error(p.error.message)
   version = (await s.ADMIN_C.from('plantillas_versiones').select('id, estado, receta').eq('id', b.id).single()).data
 }
+// Si la copia de la empresa quedó con una versión vieja (sin «Resultado de la inspección»), se publica la versión actual de la base.
+const claves = (v) => (v.receta.secciones ?? []).flatMap((x) => x.puntos.map((q) => q.clave))
+if (!claves(version).includes('BQ-R00')) {
+  const vb = (await s.ADMIN_C.from('plantillas_versiones').select('receta').eq('plantilla_id', base.id).eq('estado', 'vigente').single()).data
+  const nb = await s.ADMIN_C.rpc('nuevo_borrador', { p_plantilla: plantilla.id })
+  if (nb.error) throw new Error(nb.error.message)
+  await s.ADMIN_C.rpc('guardar_borrador', { p_version: nb.data, p_datos: { receta: vb.receta, logo: 'positivo', codigo_formato: 'FIC-BQ', version_formato: '02', fecha_aprobacion: '2026-12-04' } })
+  const pb = await s.ADMIN_C.rpc('publicar_version', { p_version: nb.data })
+  if (pb.error) throw new Error(pb.error.message)
+  version = (await s.ADMIN_C.from('plantillas_versiones').select('id, estado, receta').eq('id', nb.data).single()).data
+}
+comprobar('La versión de la empresa pide el resultado y las conclusiones como obligatorios', ['BQ-R00', 'BQ-R01'].every((k) => version.receta.secciones.flatMap((x) => x.puntos).find((q) => q.clave === k)?.obligatorio === true))
 comprobar('La copia del formato trae su Excel de registro', ((await s.ADMIN_C.from('plantillas_excel').select('plantilla_id').eq('plantilla_id', plantilla.id)).data ?? []).length === 1)
 const activo = async (codigo) => {
   const r = await s.ADMIN_C.rpc('guardar_activo', { p_empresa: D, p_id: null, p_datos: { tipo_id: plantilla.tipo_activo_id, codigo, sede_id: S1, datos: {} } })
@@ -93,7 +105,7 @@ const accion = { texto: 'Reponer en botiquín (ficticio)', responsable: ID.ADMSE
 const enviar = (filas, extra = {}) => llamarFuncion(s.ADMSEDE_C1, 'registrar-inspeccion', {
   modo: 'registrar', id: randomUUID(), version_id: version.id, sede_id: S1, activo_id: B1,
   activo_foto: { codigo: `${SUF}1`, numero: 1, subtipo: null, datos: {}, dotacion: {} },
-  respuestas: { 'BQ-R01': { valor: 'Prueba automática (ficticia)' } }, filas: { insumos: filas }, observacion: null, fecha: hoy,
+  respuestas: { 'BQ-R00': { valor: 'Resultado de la prueba (ficticio)' }, 'BQ-R01': { valor: 'Prueba automática (ficticia)' } }, filas: { insumos: filas }, observacion: null, fecha: hoy,
   iniciada_en_equipo: new Date(Date.now() - 600000).toISOString(), cerrada_en_equipo: new Date().toISOString(), dispositivo: 'Prueba automática',
   archivos: [], firmantes: [], mi_firma: null, ...extra,
 })
@@ -101,6 +113,10 @@ const enviar = (filas, extra = {}) => llamarFuncion(s.ADMSEDE_C1, 'registrar-ins
 let f = [fila(GASAS, 'Gasas estériles', 12, 10, mesTexto(12)), fila(PARA, 'Paracetamol 500 mg', 20, 20, `15/${mesTexto(1)}`), fila(TIJ, 'Tijera punta roma', 1, 1, 'No aplica')]
 r = await enviar(f)
 comprobar('Sin plan de acción para lo que falta o vence, no se recibe', r.estado === 422 && (r.datos?.faltan ?? []).length === 2, JSON.stringify(r.datos))
+r = await enviar([fila(GASAS, 'Gasas estériles', 12, 12, mesTexto(12))], { respuestas: {} })
+comprobar('Sin el resultado ni las conclusiones no se recibe', r.estado === 422 && (r.datos?.faltan ?? []).some((x) => x.startsWith('BQ-R00')) && (r.datos?.faltan ?? []).some((x) => x.startsWith('BQ-R01')), JSON.stringify(r.datos))
+r = await enviar([fila(GASAS, 'Gasas estériles', 12, 12, mesTexto(12))], { respuestas: { 'BQ-R00': { valor: 'Bien' } } })
+comprobar('Sin las conclusiones tampoco', r.estado === 422 && (r.datos?.faltan ?? []).some((x) => x.startsWith('BQ-R01')), JSON.stringify(r.datos))
 r = await enviar([fila(GASAS, 'Gasas estériles', 12, 12, '13/2026')])
 comprobar('Un vencimiento mal escrito no se recibe', r.estado === 422, JSON.stringify(r.datos))
 f = [
