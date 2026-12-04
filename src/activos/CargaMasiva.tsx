@@ -129,6 +129,18 @@ export function CargaMasivaEquipos({ empresaId, empresaNombre, tipoId, exigirTod
           {revision && !revision.errores.length && (
             <>
               <p className="aviso-ok">El Excel está bien: {plural(revision.listos.length, 'equipo listo', 'equipos listos')} para cargar.</p>
+              {revision.avisos.length > 0 && (
+                <div className="alerta-formatos" role="status">
+                  <p>
+                    <b>Revisa {revision.avisos.length === 1 ? '1 dato raro' : `${revision.avisos.length} datos raros`} antes de cargar.</b> CRC no los corrige: si están mal, corrígelos en el Excel y vuelve a subirlo; si están bien, carga igual.
+                  </p>
+                  <ul>
+                    {revision.avisos.slice(0, 60).map((e) => (
+                      <li key={e.fila}><span><b>Fila {e.fila}:</b> {e.mensaje}.</span></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="acciones">
                 <button className="btn" type="button" disabled={Boolean(ocupado)} onClick={() => void cargar()}>
                   Cargar {plural(revision.listos.length, 'equipo', 'equipos')}

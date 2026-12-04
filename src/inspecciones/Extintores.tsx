@@ -82,6 +82,7 @@ export function Extintores({ empresaId, cuenta, gestiona, online, copia, formato
   const conObservaciones = variante === 'caseta' || variante === 'daci' // la tarjeta «Observaciones abiertas» es de la caseta y del DACI
   const [vista, setVista] = useState<Vista>(vistaInicial ?? (conPestanas ? 'inspeccion' : 'ninguna'))
   const [noopAbierto, setNoopAbierto] = useState(false)
+  const [respAbierto, setRespAbierto] = useState(false)
   const [vencerAbierto, setVencerAbierto] = useState(false)
   const [sede, setSede] = useState(copia.sedes[0]?.id ?? '')
   const hoy = hoyLocal()
@@ -158,6 +159,15 @@ export function Extintores({ empresaId, cuenta, gestiona, online, copia, formato
   const noopVisible = conPestanas ? noopAbierto : vista === 'noop'
   const alternarVencer = () => (conPestanas ? setVencerAbierto((x) => !x) : alternar('vencer'))
   const vencerVisible = conPestanas ? vencerAbierto : vista === 'vencer'
+  // Pendientes por responsable (03/12/2026, traído de la otra aplicación del dueño): a quién le faltan equipos en el período elegido.
+  const responsableDe = new Map(activos.map((a) => [a.id, a.responsable_id]))
+  const pendientesPor = new Map<string, number>()
+  for (const f of filas) if (!f.inspeccion_id && f.activo_id) {
+    const r = responsableDe.get(f.activo_id) ?? ''
+    pendientesPor.set(r, (pendientesPor.get(r) ?? 0) + 1)
+  }
+  const pendientesResp = [...pendientesPor].map(([id, n]) => ({ id, n, nombre: id ? (nombrePersona.get(id) ?? 'Persona de la empresa') : 'Sin responsable' }))
+    .sort((x, y) => y.n - x.n || x.nombre.localeCompare(y.nombre, 'es'))
 
   const filtros = (
     <div className={`${conPestanas && copia.sedes.length > 1 ? 'fila3' : 'fila2'} no-imprimir`}>
@@ -214,6 +224,11 @@ export function Extintores({ empresaId, cuenta, gestiona, online, copia, formato
             <span>vencen este mes o el próximo{vencidos.length ? ` · ${vencidos.length} ${vencidos.length === 1 ? 'ya vencido' : 'ya vencidos'}` : ''}</span>
           </button>
         )}
+        <button type="button" className={`tarjeta-ext ${total - hechos ? 'aviso' : ''}`} aria-pressed={respAbierto} onClick={() => setRespAbierto((x) => !x)}>
+          <small>Pendientes por responsable</small>
+          <b>{total - hechos}</b>
+          <span>{total - hechos ? `de ${plural(pendientesResp.length, 'responsable', 'responsables')} · toca para ver a quién le faltan` : `todo inspeccionado ${esSemanal ? 'esta semana' : `este ${unPeriodo}`}`}</span>
+        </button>
       </div>
     </>
   )
@@ -239,6 +254,17 @@ export function Extintores({ empresaId, cuenta, gestiona, online, copia, formato
         <ul className="lista">
           {porVencer.map((a) => (
             <li key={a.id}><div><b>{a.codigo}</b><small>{nombreUbic(a.ubicacion_id) || 'Sin ubicación'} · vence {datoDeActivo(a.datos, 'activo.proximo_mantenimiento.mes_texto')}</small></div></li>
+          ))}
+        </ul>
+      )}
+    </Seccion>
+  )
+  const listaResp = respAbierto && (
+    <Seccion titulo={`Pendientes por responsable (${total - hechos})`}>
+      {!pendientesResp.length ? <p className="aviso-ok">No hay {N.p} pendientes en {esSemanal ? 'la semana' : `el ${unPeriodo}`} elegid{esSemanal ? 'a' : 'o'}.</p> : (
+        <ul className="lista">
+          {pendientesResp.map((r) => (
+            <li key={r.id || 'sin'}><div><b>{r.nombre}</b><small>{plural(r.n, `${N.s} pendiente`, `${N.p} pendientes`)}</small></div></li>
           ))}
         </ul>
       )}
@@ -286,6 +312,7 @@ export function Extintores({ empresaId, cuenta, gestiona, online, copia, formato
               {tarjetas}
               {listaNoop}
               {listaVencer}
+              {listaResp}
               {buscador}
               {tabla}
             </>
@@ -333,6 +360,7 @@ export function Extintores({ empresaId, cuenta, gestiona, online, copia, formato
 
       {listaNoop}
       {listaVencer}
+      {listaResp}
       {vista === 'catastro' && catastro}
       {vista === 'inspeccion' && tabla}
       {vista === 'hallazgos' && planes}

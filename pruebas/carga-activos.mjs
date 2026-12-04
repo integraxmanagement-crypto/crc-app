@@ -128,6 +128,24 @@ console.log('\n── DACI y archivos no válidos')
   comprobar('Un Excel sin equipos se avisa', /no tiene equipos/.test(vacio), vacio)
 }
 
+console.log('\n── Capacidad con su unidad y años raros (03/12/2026)')
+{
+  const r = await revisar(ctxExt, [
+    bueno('P1-020', { 'campo.capacidad': '12 Kg.', 'campo.capacidad_unidad': '' }),
+    bueno('P1-021', { 'campo.capacidad': '11LB', 'campo.capacidad_unidad': '' }),
+    bueno('P1-022', { 'campo.capacidad': '25 LT', 'campo.capacidad_unidad': '' }),
+    bueno('P1-023', { 'campo.capacidad': '2,5', 'campo.capacidad_unidad': 'Lbs' }),
+  ])
+  const dd = r.listos.map((x) => `${x.datos.datos.capacidad} ${x.datos.datos.capacidad_unidad}`)
+  comprobar('«12 Kg.», «11LB», «25 LT» y «2,5» con «Lbs» se separan en número y unidad de la lista', r.errores.length === 0 && JSON.stringify(dd) === JSON.stringify(['12 kg', '11 lb', '25 L', '2.5 lb']), JSON.stringify(r.errores) + JSON.stringify(dd))
+  const r2 = await revisar(ctxExt, [bueno('P1-024', { 'campo.capacidad': '2.5 gln', 'campo.capacidad_unidad': '' }), bueno('P1-025', { 'campo.capacidad': '6 kg', 'campo.capacidad_unidad': 'lb' })])
+  comprobar('Una unidad que no está en la lista («gln») se avisa como error', r2.errores.some((e) => e.fila === 2 && /gln/.test(e.mensaje)), JSON.stringify(r2.errores))
+  comprobar('Si el número dice kg y la columna de unidad dice lb, se avisa', r2.errores.some((e) => e.fila === 3 && /dice/.test(e.mensaje)), JSON.stringify(r2.errores))
+  const futuro = new Date().getFullYear() + 1
+  const r3 = await revisar(ctxExt, [bueno('P1-026', { 'campo.anio_fabricacion': futuro }), bueno('P1-027')])
+  comprobar('Un año de fabricación futuro NO se corrige: se carga tal cual y se avisa', r3.errores.length === 0 && r3.listos.length === 2 && r3.listos[0].datos.datos.anio_fabricacion === futuro && r3.avisos.length === 1 && r3.avisos[0].fila === 2, JSON.stringify(r3.avisos))
+}
+
 const r = resumen()
 mkdirSync('pruebas/resultados', { recursive: true })
 writeFileSync('pruebas/resultados/carga-activos.md', `# Pruebas de la carga masiva de equipos\n\nFecha: ${new Date().toISOString()} · Sin base de datos · **${r.ok} de ${r.total} correctas**\n\n${resultados.map((x) => `- ${x.ok ? '✅' : '❌'} ${x.nombre}${x.detalle && !x.ok ? ` — ${x.detalle}` : ''}`).join('\n')}\n`)

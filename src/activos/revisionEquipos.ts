@@ -147,7 +147,29 @@ export type DatosEquipo = {
   dotacion: Record<string, number | null>
 }
 export type ErrorFila = { fila: number; mensaje: string }
-export type Revision = { listos: { fila: number; datos: DatosEquipo }[]; errores: ErrorFila[]; filas: number }
+// avisos: datos raros que NO se corrigen solos ni frenan la carga (p. ej. un año de fabricación futuro): el dueño decide.
+export type Revision = { listos: { fila: number; datos: DatosEquipo }[]; errores: ErrorFila[]; avisos: ErrorFila[]; filas: number }
+
+// Lecciones de la carga del catastro en la otra aplicación del dueño (03/12/2026): el Excel suele traer la capacidad con su unidad
+// en la misma celda («12 Kg.», «11LB», «25 LT») y unidades escritas de varias formas.
+const UNIDADES: Record<string, string[]> = { kg: ['kg', 'kgs', 'kilo', 'kilos', 'kilogramo', 'kilogramos'], lb: ['lb', 'lbs', 'libra', 'libras'], l: ['l', 'lt', 'lts', 'litro', 'litros'] }
+/** «12 Kg.» → { numero: 12, unidad: 'kg' }; «2,5» → { numero: 2.5 }; null si no es un número. */
+export function numeroConUnidad(t: string): { numero: number; unidad?: string } | null {
+  const m = t.trim().match(/^(\d+(?:[.,]\d+)?)\s*([a-zA-Z.]*)$/)
+  if (!m) return null
+  const numero = Number(m[1].replace(',', '.'))
+  const u = m[2].replace(/\./g, '').toLowerCase()
+  if (!u) return { numero }
+  return { numero, unidad: u }
+}
+/** La unidad escrita («Lbs», «LT», «Kilos») como el valor de la lista de la empresa («lb», «L», «kg»), si se reconoce. */
+function unidadDeLista(escrita: string, valores: string[]): string | null {
+  const e = simple(escrita)
+  const directa = valores.find((v) => simple(v) === e)
+  if (directa) return directa
+  for (const [base, alias] of Object.entries(UNIDADES)) if (alias.includes(e)) return valores.find((v) => simple(v) === base) ?? null
+  return null
+}
 
 function siguienteMes(mes: string, meses: number) {
   const [a, m] = mes.split('-').map(Number)
@@ -209,8 +231,11 @@ export async function revisarEquipos(archivo: ArrayBuffer, ctx: ContextoCarga): 
   const vistos = new Map<string, number>()
   const listos: Revision['listos'] = []
   const errores: ErrorFila[] = []
+  const avisos: ErrorFila[] = []
+  const anioHoy = new Date().getFullYear()
 
   for (const n of filas) {
+    const raros: string[] = []
     const fila = hoja.filas.get(n) ?? []
     const dato = (clave: string) => (posiciones.has(clave) ? fila[posiciones.get(clave)!] : undefined)
     const t = (clave: string) => texto(dato(clave))
@@ -280,6 +305,7 @@ export async function revisarEquipos(archivo: ArrayBuffer, ctx: ContextoCarga): 
     for (const c of cols.filter((x) => x.campo)) {
       const campo = c.campo!
       if (campo.solo_subtipos?.length && !(subtipo && campo.solo_subtipos.includes(subtipo))) continue
+      if (datos[campo.clave] != null) continue // la unidad ya vino pegada al número («12 Kg.»)
       const crudo = dato(c.clave)
       const vacio = texto(crudo) === ''
       if (vacio) {
@@ -287,20 +313,37 @@ export async function revisarEquipos(archivo: ArrayBuffer, ctx: ContextoCarga): 
         continue
       }
       if (campo.tipo === 'numero') {
-        const v = Number(texto(crudo).replace(',', '.'))
-        if (!Number.isFinite(v) || v < 0) mal(`«${c.titulo}» debe ser un número (por ejemplo 6 o 2.5)`)
-        else datos[campo.clave] = v
+        const leido = typeof crudo === 'number' ? { numero: crudo } : numeroConUnidad(texto(crudo))
+        // Unidad pegada al número («12 Kg.»): va a la columna de su unidad si está vacía (o debe coincidir con lo que diga).
+        const colUnidad = cols.find((x) => x.campo?.clave === `${campo.clave}_unidad` && x.campo.tipo === 'lista')
+        if (!leido || !Number.isFinite(leido.numero) || leido.numero < 0 || (leido.unidad && !colUnidad)) mal(`«${c.titulo}» debe ser un número (por ejemplo 6 o 2.5)`)
+        else {
+          datos[campo.clave] = leido.numero
+          if (leido.unidad && colUnidad) {
+            const valores = (colUnidad.campo!.lista && ctx.listas[colUnidad.campo!.lista]) || []
+            const unidad = unidadDeLista(leido.unidad, valores)
+            const escrita = texto(dato(colUnidad.clave))
+            if (!unidad) mal(`«${c.titulo}»: la unidad «${leido.unidad}» no está en la lista${valores.length ? ` (${valores.join(', ')})` : ''}`)
+            else if (escrita && unidadDeLista(escrita, valores) !== unidad) mal(`«${c.titulo}» dice «${texto(crudo)}» pero «${colUnidad.titulo}» dice «${escrita}»`)
+            else if (!escrita) datos[colUnidad.campo!.clave] = unidad
+          }
+        }
       } else if (campo.tipo === 'anio') {
         const v = Number(texto(crudo))
         if (!Number.isInteger(v) || v < 1900 || v > 2100) mal(`«${c.titulo}» debe ser un año de 4 cifras (por ejemplo 2021)`)
-        else datos[campo.clave] = v
+        else {
+          datos[campo.clave] = v
+          // Año raro (futuro o muy antiguo): se carga tal cual, pero se avisa para que el dueño lo revise. No se corrige solo.
+          if (v > anioHoy) raros.push(`«${c.titulo}» es ${v}, un año que todavía no llega`)
+          else if (v < anioHoy - 40) raros.push(`«${c.titulo}» es ${v}, hace más de 40 años`)
+        }
       } else if (campo.tipo === 'mes') {
         const m = mesDe(crudo, hoja.fechas1904)
         if (!m) mal(`«${c.titulo}» debe ser mes y año (por ejemplo 03/2026)`)
         else datos[campo.clave] = m
       } else if (campo.tipo === 'lista') {
         const valores = (campo.lista && ctx.listas[campo.lista]) || []
-        const v = buscar(valores, texto(crudo))
+        const v = campo.clave.endsWith('_unidad') ? unidadDeLista(texto(crudo), valores) : buscar(valores, texto(crudo))
         if (!v) mal(`«${c.titulo}»: «${texto(crudo)}» no está en la lista${valores.length ? ` (${valores.join(', ')})` : ''}`)
         else datos[campo.clave] = v
       } else datos[campo.clave] = texto(crudo).slice(0, 2000)
@@ -310,7 +353,8 @@ export async function revisarEquipos(archivo: ArrayBuffer, ctx: ContextoCarga): 
       if (c.calcula && datos[c.clave] == null && typeof datos[c.calcula.desde] === 'string') datos[c.clave] = siguienteMes(datos[c.calcula.desde] as string, c.calcula.meses)
 
     if (problemas.length) errores.push({ fila: n, mensaje: problemas.join('; ') })
-    else listos.push({ fila: n, datos: { tipo_id: ctx.tipo.id, codigo, subtipo, sede_id: sede!.id, unidad_id: unidad, ubicacion_id: ubicacion, responsable_id: responsable, datos, dotacion: {} } })
+    else if (raros.length) avisos.push({ fila: n, mensaje: raros.join('; ') })
+    if (!problemas.length) listos.push({ fila: n, datos: { tipo_id: ctx.tipo.id, codigo, subtipo, sede_id: sede!.id, unidad_id: unidad, ubicacion_id: ubicacion, responsable_id: responsable, datos, dotacion: {} } })
   }
-  return { listos, errores, filas: filas.length }
+  return { listos, errores, avisos, filas: filas.length }
 }

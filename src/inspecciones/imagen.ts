@@ -10,8 +10,20 @@ export async function huella(blob: Blob): Promise<string> {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+// Fotos de cámaras de 50 a 200 megapíxeles (03/12/2026, traído de la otra aplicación del dueño): abrirlas completas puede pasar
+// de 400 MB de memoria y el celular responde «Memoria insuficiente» o cierra la página. Las fotos pesadas se abren ya reducidas.
+const ABRIR_REDUCIDA_DESDE = 3 * 1024 * 1024
+
 async function abrirImagen(archivo: Blob): Promise<ImageBitmap | HTMLImageElement> {
   if ('createImageBitmap' in window) {
+    if (archivo.size > ABRIR_REDUCIDA_DESDE) {
+      try {
+        // Con solo el ancho, el alto guarda la proporción; si queda alta (foto vertical), el lienzo la achica después.
+        return await createImageBitmap(archivo, { imageOrientation: 'from-image', resizeWidth: LADO_MAXIMO, resizeQuality: 'medium' })
+      } catch {
+        // Navegador sin soporte: se abre como antes.
+      }
+    }
     try {
       return await createImageBitmap(archivo, { imageOrientation: 'from-image' })
     } catch {
@@ -51,6 +63,9 @@ export async function prepararFoto(archivo: Blob): Promise<{ blob: Blob; tipo: '
     }
   }
   if ('close' in img) img.close()
+  // Libera la memoria del lienzo enseguida (en celulares no se libera sola a tiempo).
+  lienzo.width = 0
+  lienzo.height = 0
   if (!blob || blob.size > FOTO_MAX_BYTES) throw new Error('La foto es demasiado pesada aun achicándola.')
   return { blob, tipo: 'image/jpeg', sha256: await huella(blob) }
 }
