@@ -47,6 +47,7 @@ import { Documentos, veDocumentos } from './documentos/Documentos'
 import { DocumentosPublicos } from './documentos/Publicos'
 import { DocumentosCompartidos } from './documentos/Compartidos'
 import { Estadisticas } from './estadisticas/Estadisticas'
+import { FechaHoy } from './inicio/FechaHoy'
 import { GestionEpp } from './epp/GestionEpp'
 import { Solicitudes } from './solicitudes/Solicitudes'
 import { Intentos } from './usuarios/Intentos'
@@ -94,6 +95,7 @@ function Inicio({ perfil, online }: { perfil: Perfil; online: boolean }) {
   return (
     <>
       <h1 className="saludo">Hola, {nombreCorto(perfil.apellidosNombres)}</h1>
+      <FechaHoy />
 
       {esEquipoSso(perfil) && perfil.empresaId && <AvancePasst empresaId={perfil.empresaId} online={online} />}
       {/* Las tarjetas de resumen van juntas en una cuadrícula que se reparte sola, sin huecos (05/11/2026). */}
