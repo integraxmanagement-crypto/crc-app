@@ -8,7 +8,7 @@ const ENFOCABLES = 'a[href],button:not([disabled]),input:not([disabled]):not([ty
  * Ventana emergente. Con el teclado: al abrirse lleva el foco a su primer campo o botón, Tab y Mayús+Tab dan la vuelta dentro de ella
  * (no se sale hacia la pantalla de atrás), Escape la cierra y al cerrarse el foco vuelve al botón que la abrió (05/11/2026).
  */
-export function Ventana({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: ReactNode }) {
+export function Ventana({ titulo, onCerrar, children, angosta = false }: { titulo: string; onCerrar: () => void; children: ReactNode; angosta?: boolean }) {
   const caja = useRef<HTMLDivElement>(null)
   const cerrar = useRef(onCerrar)
   useEffect(() => {
@@ -56,7 +56,7 @@ export function Ventana({ titulo, onCerrar, children }: { titulo: string; onCerr
 
   return createPortal(
     <div className="ventana-fondo no-imprimir" onClick={onCerrar}>
-      <div ref={caja} className="ventana" role="dialog" aria-modal="true" aria-label={titulo} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+      <div ref={caja} className={angosta ? 'ventana ventana-angosta' : 'ventana'} role="dialog" aria-modal="true" aria-label={titulo} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <header className="fila-entre">
           <h2>{titulo}</h2>
           <button className="btn-link" type="button" aria-label="Cerrar" onClick={onCerrar}>

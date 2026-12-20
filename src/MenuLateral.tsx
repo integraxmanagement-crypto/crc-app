@@ -1,11 +1,11 @@
-import { LineChart, UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, X, type LucideIcon } from 'lucide-react'
+import { LineChart, UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, Vote, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { type CopiaLocal, leerCopia } from './inspecciones/campo'
 import { type Categoria, agruparPorCategoria } from './inspecciones/categorias'
 
 const ICONO_CATEGORIA: Record<Categoria, LucideIcon> = { seguridad: ShieldCheck, emergencias: Siren, salud: HeartPulse, otras: Folder }
 import { ir, useRuta } from './ruta'
-import type { Perfil } from './sesion'
+import { type Perfil, puede } from './sesion'
 import { useEscritorio } from './useEscritorio'
 import { Logo } from './marca/Logo'
 import { LogoBarra } from './marca/LogoBarra'
@@ -159,6 +159,12 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
           {perfil.empresaId && (
             <button type="button" onClick={ir_('/documentos')} {...aqui(ruta[0] === 'documentos')}>
               <FileText size={18} aria-hidden="true" /> Documentos
+            </button>
+          )}
+          {/* Comité de SST (17/12/2026): elecciones del comité o del supervisor. Con el permiso «Comité de SST». */}
+          {perfil.empresaId && puede(perfil, 'csst.gestionar') && (
+            <button type="button" onClick={ir_('/comite')} {...aqui(ruta[0] === 'comite')}>
+              <Vote size={18} aria-hidden="true" /> Comité de SST
             </button>
           )}
           {/* Mis actividades del programa anual (02/12/2026): para quien no ve el programa, las que tiene a cargo por persona o por su rol. */}

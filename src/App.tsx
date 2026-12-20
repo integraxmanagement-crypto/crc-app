@@ -53,6 +53,8 @@ import { Solicitudes } from './solicitudes/Solicitudes'
 import { Intentos } from './usuarios/Intentos'
 import { Listas } from './usuarios/Listas'
 import { Usuarios } from './usuarios/Usuarios'
+import { ComiteSst } from './csst/Comite'
+import { TarjetaVotacion, VotoEnlace } from './csst/Votar'
 
 function Install() {
   const { state, install } = useInstall()
@@ -96,6 +98,8 @@ function Inicio({ perfil, online }: { perfil: Perfil; online: boolean }) {
     <>
       <h1 className="saludo">Hola, {nombreCorto(perfil.apellidosNombres)}</h1>
       <FechaHoy />
+      {/* Elección del Comité de SST abierta (17/12/2026): la cédula aparece aquí a quien está en el padrón. */}
+      {perfil.empresaId && <TarjetaVotacion online={online} />}
 
       {esEquipoSso(perfil) && perfil.empresaId && <AvancePasst empresaId={perfil.empresaId} online={online} />}
       {/* Las tarjetas de resumen van juntas en una cuadrícula que se reparte sola, sin huecos (05/11/2026). */}
@@ -286,6 +290,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
   // Documentos (03/12/2026): administradores y gestores, todo; los demás, lo público y lo compartido con sus grupos (solo ver).
   // Estadísticas (03/12/2026): administradores y gestores; la base de datos decide qué sedes ve, llena y configura cada uno.
   if (ruta[0] === 'estadisticas' && perfil.empresaId && ['admin_empresa', 'admin_sede', 'gestor'].includes(perfil.rolCodigo ?? '')) return <Estadisticas perfil={perfil} online={online} />
+  // Comité de SST → Elecciones (17/12/2026): administradores y gestores con el permiso «Comité de SST».
+  if (ruta[0] === 'comite' && perfil.empresaId && puede(perfil, 'csst.gestionar')) return <ComiteSst perfil={perfil} ruta={ruta} online={online} />
   if (ruta[0] === 'documentos' && perfil.empresaId) return veDocumentos(perfil) ? <Documentos perfil={perfil} online={online} /> : <DocumentosCompartidos online={online} />
   // Mis actividades del programa anual para quien las tiene a cargo (como persona o por su rol), aunque no vea el programa (02/12/2026).
   if (ruta[0] === 'mis-actividades' && perfil.empresaId) return <MisActividades empresaId={perfil.empresaId} cuenta={perfil.id} online={online} />
@@ -331,12 +337,17 @@ export default function App() {
   const legal = ruta[0] === 'legal' && esDocumentoLegal(ruta[1]) ? ruta[1] : null
   // Documentos públicos del QR general (#/qr/<código>, 01/12/2026): se abren sin cuenta, también con la sesión abierta.
   const qr = ruta[0] === 'qr' && /^[0-9a-f]{64}$/.test(ruta[1] ?? '') ? ruta[1] : null
+  // Voto por enlace de la elección del Comité de SST (#/votar/<código>, 17/12/2026): sin cuenta, con el número de documento.
+  const voto = ruta[0] === 'votar' && /^[0-9a-f]{64}$/.test(ruta[1] ?? '') ? ruta[1] : null
   const dentroDeLaApp = sesion.fase === 'dentro' && !sesion.perfil.debeCambiarContrasena && sesion.perfil.terminosAceptados
 
   let contenido: ReactNode
   let ancho = false
   if (qr) {
     contenido = <DocumentosPublicos token={qr} />
+    ancho = true
+  } else if (voto) {
+    contenido = <VotoEnlace token={voto} />
     ancho = true
   } else if (legal && !dentroDeLaApp) {
     contenido = <PaginaLegal documento={legal} />

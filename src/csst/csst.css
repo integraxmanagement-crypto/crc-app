@@ -1,0 +1,502 @@
+/* Comité de SST → Elecciones (17/12/2026). Usa los colores de la paleta de la página. */
+.csst-acciones,
+.csst-bajar,
+.csst-cand-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.csst-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+
+.csst-procesos .csst-proceso {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.csst-proceso > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.csst-proceso small,
+.csst-cand small,
+.csst-opcion small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+/* Pasos */
+.csst-pasos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.4rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.csst-pasos button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.csst-pasos button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.csst-pasos li[aria-current='step'] button {
+  border-color: var(--teal-ink);
+  box-shadow: inset 0 0 0 1px var(--teal-ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.csst-num {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.csst-pasos li[data-estado='hecho'] .csst-num {
+  background: var(--teal-ink);
+  color: var(--surface);
+}
+
+.csst-pasos li[data-estado='actual'] .csst-num {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+
+.csst-navegar {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.csst-anular {
+  margin-left: auto;
+  color: var(--mal-fg);
+}
+
+.csst-sub {
+  margin-left: 1.75rem;
+}
+
+.csst-alerta {
+  color: var(--mal-fg);
+  font-weight: 600;
+}
+
+/* Engranaje */
+.csst-plazos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.csst-plazo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.csst-plazo input {
+  width: 5.5rem;
+}
+
+.csst-feriados {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  margin-bottom: 0.5rem;
+}
+
+.csst-quitar {
+  margin-left: 0.3rem;
+  padding: 0 0.2rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.csst-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.csst-tabla-alta {
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+/* Cronograma */
+.csst-crono,
+.csst-votos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.csst-inscribir {
+  align-items: end;
+}
+
+/* Candidatos */
+.csst-candidatos > li {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.csst-candidatos > li[data-estado='tachado'],
+.csst-candidatos > li[data-estado='retirado'] {
+  opacity: 0.65;
+}
+
+.csst-cand {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.csst-foto {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.csst-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Documentos */
+.csst-docs > li {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.csst-docs > li > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Votación */
+.csst-participacion {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.csst-barra {
+  display: block;
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+
+.csst-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal-ink);
+}
+
+.csst-enlace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+}
+
+.csst-enlace code {
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+}
+
+.csst-conteo-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+}
+
+.csst-conteo {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csst-conteo li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 16rem) 1fr 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.csst-conteo b {
+  text-align: right;
+}
+
+.csst-votaron {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.15rem 1rem;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.csst-empate {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.csst-elegidos {
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Cédula (cuenta y enlace) */
+.csst-tarjeta {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.csst-tarjeta h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.csst-cedula h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.csst-cedula ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csst-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.csst-opcion input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+}
+
+.csst-opcion > span:last-of-type {
+  flex: 1;
+}
+
+.csst-opcion.marcada {
+  border-color: var(--teal-ink);
+  box-shadow: inset 0 0 0 1px var(--teal-ink);
+}
+
+.csst-opcion:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.csst-nulo {
+  border-style: dashed;
+}
+
+.csst-visto {
+  color: var(--teal-ink);
+}
+
+.csst-confirmar {
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+/* Página pública del enlace */
+.csst-publico {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.csst-publico-cab {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.csst-publico-cab img {
+  max-width: 7rem;
+  max-height: 3.5rem;
+  object-fit: contain;
+}
+
+.csst-publico-cab div {
+  display: grid;
+}
+
+@media (max-width: 40rem) {
+  .csst-conteo li {
+    grid-template-columns: 1fr 2.5rem;
+  }
+
+  .csst-conteo li .csst-barra {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Calendario de días no laborables del proceso */
+.csst-cal {
+  max-width: 19rem;
+  margin-top: 0.5rem;
+}
+
+.csst-cal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.csst-cal-grilla {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.2rem;
+}
+
+.csst-cal-dia-nombre {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.csst-cal-dia {
+  display: inline-grid;
+  place-items: center;
+  min-height: 2.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.csst-cal-dia[data-estado='finde'] {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.csst-cal-dia[data-estado='propio'] {
+  border-color: var(--mal-fuerte);
+  background: var(--mal-bg);
+  color: var(--mal-fg);
+  font-weight: 700;
+}
+
+.csst-cal-dia[data-estado='empresa'] {
+  border-style: dashed;
+  background: var(--aviso-bg);
+  color: var(--aviso-fg);
+  cursor: not-allowed;
+}
+
+.csst-cal-leyenda .csst-cal-dia {
+  min-height: 1rem;
+  min-width: 1rem;
+  vertical-align: middle;
+}
+
+/* Ventana angosta (la usa el comité de SST). */
+.ventana-angosta {
+  width: min(36rem, 100%);
+}
+
+.ventana-angosta .ventana-cuerpo {
+  padding-right: 0.75rem;
+  scrollbar-gutter: stable;
+}
