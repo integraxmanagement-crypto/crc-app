@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, FlaskConical, Lock, Pencil, Plus, Save, 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Aviso, Campo, Seccion as Caja } from '../empresas/campos'
 import { ExcelFormato } from '../inspecciones/ExcelFormato'
-import { ir } from '../ruta'
+import { atras, reemplazar } from '../ruta'
 import { hayPendiente, solicitarCambio } from '../solicitudes/datos'
 import {
   type Lista, type Logo, NOMBRE_ESTADO, NOMBRE_FRECUENCIA, type Plantilla, type TipoActivo, type Version, cambiarVigenciaPlantilla,
@@ -170,7 +170,7 @@ export function Editor({
       await guardarBorrador(version.id, datosBorrador())
       await solicitarCambio('publicar_formato', version.id, {}, motivo.trim())
       setSucio(false)
-      ir('/solicitudes')
+      reemplazar('/solicitudes')
     }, 'Solicitud enviada al administrador.')
   }
 
@@ -182,7 +182,7 @@ export function Editor({
       try {
         await descartarBorrador(version.id)
         setSucio(false)
-        if (unico) ir(rutas.formatos)
+        if (unico) reemplazar(rutas.formatos)
         else await cargar()
       } catch (e) {
         setError((e as Error).message)
@@ -212,8 +212,8 @@ export function Editor({
   if (!plantilla || !receta || !version) {
     return (
       <div className="detalle">
-        <button className="btn-link volver" type="button" onClick={() => ir(rutas.formatos)}>
-          <ArrowLeft size={18} aria-hidden="true" /> Formatos
+        <button className="btn-link volver" type="button" onClick={() => atras(rutas.formatos)}>
+          <ArrowLeft size={18} aria-hidden="true" /> Atrás
         </button>
         <Aviso>{error}</Aviso>
         {!error && <Esqueleto forma="detalle" />}
@@ -223,8 +223,8 @@ export function Editor({
 
   return (
     <div className="detalle editor-formato">
-      <button className="btn-link volver" type="button" onClick={() => (!sucio || window.confirm('Hay cambios sin guardar. ¿Salir igual?')) && ir(rutas.formatos)}>
-        <ArrowLeft size={18} aria-hidden="true" /> Formatos
+      <button className="btn-link volver" type="button" onClick={() => (!sucio || window.confirm('Hay cambios sin guardar. ¿Salir igual?')) && atras(rutas.formatos)}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>{plantilla.nombre}</h1>
@@ -437,7 +437,7 @@ function DatosPlantilla({ plantilla, puedePublicar, solicita, onCambio }: { plan
     if (m.trim().length < 3) return setError('Escribe el motivo.')
     try {
       await solicitarCambio('retirar_formato', plantilla.id, {}, m.trim())
-      ir('/solicitudes')
+      reemplazar('/solicitudes')
     } catch (e) {
       setError((e as Error).message)
     }

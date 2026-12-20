@@ -2,7 +2,7 @@ import { BotonEliminar } from '../BotonEliminar'
 import { usePdfAutomatico } from '../inspecciones/pdf'
 import { plural } from '../plural'
 import { Esqueleto } from '../Esqueleto'
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, FileSpreadsheet, FileText, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, FileSpreadsheet, FileText, Pencil, Plus, TriangleAlert, Eye } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Aviso, Seccion } from '../empresas/campos'
@@ -12,11 +12,12 @@ import { type CopiaLocal, leerCopia } from '../inspecciones/campo'
 import { llenarExcel, partes } from '../inspecciones/excel'
 import { vistaDeExcel } from '../inspecciones/excelVista'
 import { guardarExcel, logoPng } from '../inspecciones/hoja'
+import { previsualizarExcel } from '../entrega'
 import { VistaExcel } from '../inspecciones/VistaExcel'
 import { esBombaIncendio } from '../inspecciones/BombasIncendio'
 import { prepararFoto } from '../inspecciones/imagen'
 import { NOMBRE_MES, semanasConMes } from '../inspecciones/periodos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { type EstadoSemana, estadosPorActividad, mesDeHoy, promedioDe, semanaActual, textoPct, totalGeneral, totalesActividad, totalesPorMes } from './calculo'
 import {
   type DatosPrograma, HIJO_DE, NOMBRE_TIPO, type Nodo, type Responsable, aprobarPrograma, bajaNodo, formatosDeEmpresa, pedirEnVezDeHacer, guardarMetas, guardarNodo,
@@ -120,13 +121,14 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
   const perm: PermisosPasst = generalDeVarias ? { ...permisos, editar: permisos.editar && permisos.general, admin: permisos.admin && permisos.general } : permisos
   const faltan = [!p.codigo_formato?.trim() && 'el código', !p.version_formato?.trim() && 'la versión', !p.fecha_aprobacion && 'la fecha de aprobación'].filter((x): x is string => Boolean(x))
   /** Excel o PDF con el diseño del modelo del dueño (src/passt/excelPasst.ts); el logo de la empresa va arriba a la izquierda. */
-  async function descargar(como: 'excel' | 'pdf') {
+  async function descargar(como: 'excel' | 'pdf' | 'vista') {
     setError(null)
     try {
       const base = excelPasst(d!, empresa, nTrabajadores, nombre, hoyLocal())
       const logo = await logoPng(copiaEmpresa, 'positivo').catch(() => null)
       const lleno = await llenarExcel(base, () => '', logo ? new Map([['logo', logo]]) : undefined)
       if (como === 'excel') guardarExcel(lleno, `PASST-${p.anio}-${p.nombre}`)
+      else if (como === 'vista') previsualizarExcel(lleno, `PASST-${p.anio}-${p.nombre}`)
       else setVistaPdf(vistaDeExcel(await partes(lleno), `PASST-${p.anio}-${p.nombre}`))
     } catch (e) {
       setError(`No se pudo armar el ${como === 'excel' ? 'Excel' : 'PDF'}: ${(e as Error).message}`)
@@ -185,8 +187,8 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
 
   return (
     <div className="detalle passt">
-      <button className="btn-link volver no-imprimir" type="button" onClick={() => ir('/passt')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Programas
+      <button className="btn-link volver no-imprimir" type="button" onClick={() => atras('/passt')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab fila-entre">
         <div>
@@ -212,6 +214,9 @@ export function ProgramaAnual({ id, empresaId, online, permisos }: { id: string;
           </button>
           <button className="btn-sec" type="button" onClick={() => void descargar('pdf')}>
             <FileText size={18} aria-hidden="true" /> PDF
+          </button>
+          <button className="btn-sec" type="button" onClick={() => void descargar('vista')}>
+            <Eye size={18} aria-hidden="true" /> Previsualizar PDF
           </button>
           {puedeCambiar && !faltan.length && (
             <button className="btn-link" type="button" onClick={() => setVerEncabezado((v) => !v)}>

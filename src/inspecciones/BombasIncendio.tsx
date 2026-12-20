@@ -1,6 +1,6 @@
 import { Esqueleto } from '../Esqueleto'
 import { usePdfAutomatico } from './pdf'
-import { ArrowLeft, ClipboardCheck, FileSpreadsheet, FileText, ListChecks, PenLine, Search, Upload } from 'lucide-react'
+import { ArrowLeft, ClipboardCheck, FileSpreadsheet, FileText, ListChecks, PenLine, Search, Upload, Eye } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { InsigniaListo } from '../InsigniaListo'
@@ -10,7 +10,7 @@ import { Aviso, Seccion } from '../empresas/campos'
 import { type Activo, listarActivos } from '../formatos/datos'
 import { type Hallazgo, listarHallazgos } from '../hallazgos/datos'
 import { Hallazgos } from '../hallazgos/Hallazgos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { hoyLocal } from './ayudas'
 import { type CopiaLocal, type FormatoLocal, leerCopia } from './campo'
 import { type FilaAvance, type UltimaInspeccion, avancePeriodo, ultimasInspecciones } from './datos'
@@ -52,8 +52,8 @@ export function BombasIncendio({ empresaId, cuenta, gestiona, online, abrir }: {
   )
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => ir('/inspecciones')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Inspecciones
+      <button className="btn-link volver" type="button" onClick={() => atras('/inspecciones')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>Inspección de bomba</h1>
@@ -382,8 +382,8 @@ function Registro({ grupos, sede, hoy, copia, nombreUbic }: { grupos: Grupo[]; s
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [armando, setArmando] = useState(false)
-  const [armandoDe, setArmandoDe] = useState<'excel' | 'pdf' | null>(null)
-  const [listoDe, setListoDe] = useState<'excel' | 'pdf' | null>(null)
+  const [armandoDe, setArmandoDe] = useState<'excel' | 'pdf' | 'vista' | null>(null)
+  const [listoDe, setListoDe] = useState<'excel' | 'pdf' | 'vista' | null>(null)
   const [vistaPdf, setVistaPdf] = useState<ReturnType<typeof vistaDeExcel> | null>(null)
   const firmaFisica = tipoFirma === 'fisica'
 
@@ -409,7 +409,7 @@ function Registro({ grupos, sede, hoy, copia, nombreUbic }: { grupos: Grupo[]; s
   // PDF: se descarga solo, sin abrir «Imprimir» (09/11/2026).
   usePdfAutomatico(vistaPdf, () => setVistaPdf(null), setError)
 
-  async function generar(como: 'excel' | 'pdf') {
+  async function generar(como: 'excel' | 'pdf' | 'vista') {
     setError(null)
     setAviso(null)
     if (!a || !hecha?.inspeccion_id) return
@@ -513,6 +513,9 @@ function Registro({ grupos, sede, hoy, copia, nombreUbic }: { grupos: Grupo[]; s
             </button>
             <button className="btn" type="button" disabled={armando} onClick={() => void generar('pdf')}>
               {armandoDe === 'pdf' || listoDe === 'pdf' ? <InsigniaListo armando={armandoDe === 'pdf'} listo={listoDe === 'pdf'} /> : <FileText size={18} aria-hidden="true" />} {armandoDe === 'pdf' ? 'Armando…' : listoDe === 'pdf' ? '¡Listo!' : 'Generar en PDF'}
+            </button>
+            <button className="btn-sec" type="button" disabled={armando} onClick={() => void generar('vista')}>
+              <Eye size={18} aria-hidden="true" /> {armandoDe === 'vista' ? 'Armando…' : 'Previsualizar PDF'}
             </button>
           </div>
         </>

@@ -1,6 +1,7 @@
 // Registro de un período (semana o mes) de un formato por equipo, con el Excel de la organización (extintores): una fila por
 // equipo con su última inspección del período, el logo arriba y, abajo, quien hizo la inspección y custodia el registro.
 // Lo usan «Avance por período» y el botón «Generar registro» de extintores.
+import { previsualizarExcel } from '../entrega'
 import type { CopiaLocal, FormatoLocal } from './campo'
 import { type FilaAvance, inspeccionesCompletas } from './datos'
 import { partes, valoresDe } from './excel'
@@ -60,10 +61,14 @@ export async function armarRegistro(o: EntradaRegistro): Promise<ResultadoPeriod
   return llenarExcelPeriodo(archivo, valoresGenerales(base, { ...periodo, etiqueta: periodo.etiqueta }, { hechos, total: filas.length }, o.registro), valoresFilas(equipos), imagenes.size ? imagenes : undefined)
 }
 
-/** Descarga el Excel o devuelve la vista para el PDF (que se imprime desde la pantalla). */
-export async function entregarRegistro(bytes: Uint8Array, como: 'excel' | 'pdf', nombreArchivo: string) {
+/** Entrega el Excel (imprimir, compartir o guardar), abre la vista previa o devuelve la vista para armar el PDF. */
+export async function entregarRegistro(bytes: Uint8Array, como: 'excel' | 'pdf' | 'vista', nombreArchivo: string) {
   if (como === 'excel') {
     guardarExcel(bytes, nombreArchivo)
+    return null
+  }
+  if (como === 'vista') {
+    previsualizarExcel(bytes, nombreArchivo)
     return null
   }
   return vistaDeExcel(await partes(bytes), nombreArchivo)

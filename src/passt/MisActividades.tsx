@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { Aviso } from '../empresas/campos'
 import { hoyLocal } from '../inspecciones/ayudas'
 import { semanaIso, semanasConMes } from '../inspecciones/periodos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { estadosPorActividad, mesDeHoy, semanaActual, textoPct, totalesActividad } from './calculo'
 import { type MiActividad, marcarSemana, misActividadesPasst } from './datos'
 
@@ -64,8 +64,8 @@ export function MisActividades({ online }: { empresaId?: string; cuenta?: string
 
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => ir('/passt')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Programas
+      <button className="btn-link volver" type="button" onClick={() => atras('/passt')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>Mis actividades del programa</h1>

@@ -5007,6 +5007,285 @@ fieldset.field legend {
   color: #6f3006;
 }
 
+/* Ideas y comentarios (17/11/2026) */
+.barra nav .boton-idea-texto {
+  display: grid;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.barra nav .boton-idea-texto small {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.barra nav .boton-idea-texto b {
+  font-size: 0.875rem;
+}
+
+.idea-texto {
+  margin: 0.35rem 0;
+  white-space: pre-wrap;
+}
+
+.idea-respuesta {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--teal-ink);
+  border-radius: 0 8px 8px 0;
+  background: var(--surface-2);
+  white-space: pre-wrap;
+}
+
+.idea-respuesta small {
+  display: block;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1180px) {
+  .barra nav .boton-idea-texto {
+    display: none;
+  }
+}
+
+/* Salida de archivos y vista previa del PDF (17/11/2026) */
+.hoja-aparte {
+  position: fixed;
+  left: -100000px;
+  top: 0;
+}
+
+.hoja-aparte .hoja-entrega {
+  display: block;
+}
+
+.vista-previa-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.5rem 0;
+}
+
+.vista-previa {
+  overflow: auto;
+  max-height: 65vh;
+  padding: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.vista-previa-hoja {
+  width: max-content;
+  margin: 0 auto;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
+}
+
+.vista-previa .hoja-entrega {
+  display: block;
+}
+
+.salida-archivo p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+/* Calculadora de papel (17/11/2026): tarjeta del inicio y ventana de detalle. Todo se ordena con rejillas de columnas iguales y un solo ritmo (0,75 rem). */
+.papel-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  container-type: inline-size;
+  grid-column: 1 / -1; /* ocupa toda la fila de tarjetas: así no deja un hueco al lado */
+}
+
+.papel-cuerpo {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@container (min-width: 40rem) {
+  .papel-cuerpo {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+}
+
+.papel-tarjeta .resumen-cab h2 {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.papel-cifra {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+}
+
+.papel-cifra b {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--teal-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.papel-cifra span {
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+.papel-cifra-grande b {
+  font-size: 2.75rem;
+}
+
+.papel-equiv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.papel-equiv > div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.papel-equiv > div:nth-child(odd) {
+  padding-right: 0.75rem;
+}
+
+.papel-equiv dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.papel-equiv dt {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+@container (min-width: 24rem) {
+  .papel-equiv {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .papel-equiv > div {
+    padding: 0.6rem 0.75rem 0.6rem 0;
+    border-bottom: 0;
+  }
+}
+
+.papel-ver {
+  align-self: flex-start;
+  padding-left: 0;
+  margin-top: auto;
+}
+
+.ventana-angosta {
+  width: min(36rem, 100%);
+}
+
+.papel-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.papel-detalle h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.papel-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+.papel-vista button span {
+  display: inline;
+}
+
+.papel-mes select {
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+}
+
+.papel-lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.papel-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.papel-lista-nombre {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.papel-lista-nombre small {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.papel-lista b {
+  font-variant-numeric: tabular-nums;
+}
+
+.papel-lista-total {
+  font-weight: 700;
+}
+
+.papel-supuestos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.papel-supuestos ul {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+}
+
+.papel-supuestos p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+/* El cuerpo de la ventana deja sitio a la barra de desplazamiento para que no tape las cifras de la derecha. */
+.ventana-angosta .ventana-cuerpo {
+  padding-right: 0.75rem;
+  scrollbar-gutter: stable;
+}
+
 .ciiu-elegidos {
   list-style: none;
   margin: 0 0 0.5rem;

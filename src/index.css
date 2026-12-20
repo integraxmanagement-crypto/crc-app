@@ -1147,6 +1147,53 @@ html {
   background: var(--ground);
 }
 
+/* Tamaño de letra elegido por la persona (17/11/2026): todo lo escrito en rem sigue al tamaño de la raíz. */
+html[data-letra='pequena'] {
+  font-size: 90%;
+}
+
+html[data-letra='grande'] {
+  font-size: 115%;
+}
+
+html[data-letra='muy-grande'] {
+  font-size: 130%;
+}
+
+.selector-letra button span {
+  display: inline;
+  line-height: 1;
+}
+
+.selector-letra button[data-letra-muestra='pequena'] span {
+  font-size: 0.75rem;
+}
+
+.selector-letra button[data-letra-muestra='normal'] span {
+  font-size: 0.9375rem;
+}
+
+.selector-letra button[data-letra-muestra='grande'] span {
+  font-size: 1.1875rem;
+}
+
+.selector-letra button[data-letra-muestra='muy-grande'] span {
+  font-size: 1.4375rem;
+}
+
+.perfil-tema .selector-letra button {
+  min-width: 2.25rem;
+  justify-content: center;
+}
+
+.perfil-tema .selector-tema.selector-letra button span {
+  display: inline;
+}
+
+.form .selector-letra {
+  margin-top: 0.25rem;
+}
+
 body {
   background:
     radial-gradient(60rem 28rem at 85% -8%, rgb(var(--cyan-rgb) / 0.09), transparent 70%),

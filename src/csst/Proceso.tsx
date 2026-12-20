@@ -5,7 +5,7 @@ import { leerHoja } from '../carga/xlsx'
 import { db } from '../empresas/datos'
 import { Aviso, Seccion } from '../empresas/campos'
 import { Ventana } from '../inspecciones/Ventana'
-import { ir } from '../ruta'
+import { atras } from '../ruta'
 import { descargarPdf, descargarWord } from './archivo'
 import {
   type Cargo, type Config, type Cronograma, type Elegido, type Empresa, type Expediente, type FilaPadron, type Instalacion, type Miembro,
@@ -68,7 +68,7 @@ export function ProcesoElectoral({ id, online }: { id: string; online: boolean }
 
   return (
     <div className="detalle csst">
-      <button className="btn-link csst-volver" type="button" onClick={() => ir('/comite')}>
+      <button className="btn-link csst-volver" type="button" onClick={() => atras('/comite')}>
         <ArrowLeft size={16} aria-hidden="true" /> Procesos de elección
       </button>
       <header className="detalle-cab">

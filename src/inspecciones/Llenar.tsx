@@ -10,7 +10,7 @@ import { FilasBotiquin } from './FilasBotiquin'
 import { BuscarResponsable } from './BuscarResponsable'
 import type { Punto } from '../formatos/receta'
 import { useOnline } from '../hooks'
-import { ir } from '../ruta'
+import { atras, reemplazar, useAvisoSalida } from '../ruta'
 import { type Borrador, type CopiaLocal, type Firmante, type FotoLocal, bajarCopia, cerrar, guardarBorrador, guardarFoto, leerArchivo, leerBorrador, leerCopia, quitarArchivo } from './campo'
 import { BuscarFirmante } from './BuscarFirmante'
 import { PanelFirma } from './Firma'
@@ -125,6 +125,14 @@ export function Llenar({ id, cuenta, sinEspacio }: { id: string; cuenta: string;
     [b, contados],
   )
 
+  // Aviso de salida (pedido del dueño, 17/11/2026): con la inspección sin terminar, salir pregunta antes.
+  const nFaltan = b && ev ? ev.faltan.length + faltanFirmantes(b.receta, b.firmantes).length : 0
+  useAvisoSalida(
+    Boolean(b && ev) && !cerrando && nFaltan > 0,
+    `Esta inspección no está terminada: faltan ${nFaltan} ${nFaltan === 1 ? 'dato' : 'datos'}.\n\nSe guarda sola en este equipo y la puedes continuar luego.\n\nAceptar: salir y continuar luego.\nCancelar: seguir y terminarla.`,
+    '/inspecciones',
+  )
+
   if (error && !b) return <Aviso>{error}</Aviso>
   if (!b || !ev) return <p className="nota">Abriendo…</p>
 
@@ -168,7 +176,7 @@ export function Llenar({ id, cuenta, sinEspacio }: { id: string; cuenta: string;
     pendiente.current = null
     try {
       await cerrar({ ...b!, respuestas: contados!.respuestas, filas: contados!.filas })
-      ir('/inspecciones')
+      reemplazar('/inspecciones')
     } catch (e) {
       setError((e as Error).message)
       setCerrando(false)
@@ -223,8 +231,8 @@ export function Llenar({ id, cuenta, sinEspacio }: { id: string; cuenta: string;
 
   return (
     <div className="detalle llenar">
-      <button className="btn-link volver" type="button" onClick={() => ir('/inspecciones')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Inspecciones
+      <button className="btn-link volver" type="button" onClick={() => atras('/inspecciones')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>{b.nombre_formato}</h1>

@@ -2,23 +2,19 @@
 // La hoja del Excel de la organización ya está dibujada en pantalla (VistaExcel); se fotografía y se arma el PDF en A4, vertical o apaisado
 // como diga el Excel, con márgenes de 8 mm. Las librerías se cargan solo al pedir el primer PDF, para no pesar en el resto de la aplicación.
 import { useEffect } from 'react'
+import { type VistaListaParaHoja, entregarArchivo } from '../entrega'
 
 const MARGEN_MM = 8
 const A4 = { vertical: [210, 297], horizontal: [297, 210] } as const
 
-/** Convierte una hoja `.hoja-excel` dibujada en pantalla en un PDF y lo descarga. */
-export async function descargarPdf(hoja: HTMLElement, nombre: string) {
-  const url = URL.createObjectURL(await pdfDeHoja(hoja))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nombre.replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '') + '.pdf'
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+const nombrePdf = (nombre: string) => nombre.replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '') + '.pdf'
+
+/** Convierte una hoja `.hoja-excel` dibujada en pantalla en un PDF y lo entrega (imprimir, compartir o guardar), 17/11/2026. */
+export async function descargarPdf(hoja: HTMLElement, nombre: string, vista?: VistaListaParaHoja) {
+  entregarArchivo({ blob: await pdfDeHoja(hoja), nombre: nombrePdf(nombre), tipo: 'pdf', vista })
 }
 
-/** Convierte una hoja `.hoja-excel` dibujada en pantalla en el archivo PDF (también para subirlo a Documentos, 02/12/2026). */
+/** Convierte una hoja `.hoja-excel` dibujada en pantalla en el archivo PDF. */
 export async function pdfDeHoja(hoja: HTMLElement): Promise<Blob> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')])
   const horizontal = hoja.classList.contains('hoja-excel-h')
@@ -83,7 +79,7 @@ export function usePdfAutomatico(vistaPdf: { nombre: string } | null, limpiar: (
     const t = setTimeout(() => {
       const hojas = document.querySelectorAll<HTMLElement>('body > .hoja-excel')
       const hoja = hojas[hojas.length - 1]
-      const hecho = hoja ? descargarPdf(hoja, vistaPdf.nombre) : Promise.reject(new Error('No se encontró la hoja para el PDF.'))
+      const hecho = hoja ? descargarPdf(hoja, vistaPdf.nombre, vistaPdf as VistaListaParaHoja) : Promise.reject(new Error('No se encontró la hoja para el PDF.'))
       hecho.catch((e) => vivo && alFallar?.(`No se pudo armar el PDF: ${(e as Error).message}`)).finally(() => vivo && limpiar())
     }, 400)
     return () => {

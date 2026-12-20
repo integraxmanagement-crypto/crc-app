@@ -1,5 +1,6 @@
 // Piezas comunes para armar hojas Excel de inspecciones (tareas 3.4-C y 3.4-D).
 import { db, mensaje } from '../empresas/datos'
+import { entregarArchivo } from '../entrega'
 import type { Receta } from '../formatos/receta'
 import { type CopiaLocal, leerArchivo } from './campo'
 import type { Inspeccion } from './datos'
@@ -19,13 +20,14 @@ export async function excelDeFormato(plantillaId: string): Promise<Uint8Array | 
   return new Uint8Array(await archivo.arrayBuffer())
 }
 
-/** Ofrece el archivo para guardar en el equipo. */
+/** Entrega el Excel: se abre la ventana con «Imprimir», «Compartir» y «Guardar en el equipo» (17/11/2026). */
 export function guardarExcel(bytes: Uint8Array, nombre: string) {
-  const enlace = document.createElement('a')
-  enlace.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
-  enlace.download = `${nombre.replace(/[^\p{L}\p{N}]+/gu, '-')}.xlsx`
-  enlace.click()
-  setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000)
+  entregarArchivo({
+    blob: new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    nombre: `${nombre.replace(/[^\p{L}\p{N}]+/gu, '-')}.xlsx`,
+    tipo: 'xlsx',
+    bytes,
+  })
 }
 
 export type VersionHoja = { receta: Receta; codigo_formato: string | null; version_formato: string | null; fecha_aprobacion: string | null }

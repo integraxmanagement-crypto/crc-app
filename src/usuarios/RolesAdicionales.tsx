@@ -5,6 +5,11 @@ import {
   type EtiquetaPersona, type RolPropio, codigoRolPropio, crearRolPropio, darEtiqueta, ETIQUETAS, leerEtiquetas, leerRolesPropios, quitarEtiqueta,
 } from './datos'
 
+const ETIQUETAS_ELECCION = [
+  { codigo: 'alta_direccion', titulo: 'Alta dirección (no vota ni postula al Comité de SST)' },
+  { codigo: 'personal_confianza', titulo: 'Personal de confianza (no vota ni postula al Comité de SST)' },
+]
+
 /**
  * Roles adicionales (miembro de comité de SST, brigadista, monitor de seguridad y los propios de la empresa): son etiquetas
  * informativas y NO dan ningún permiso. Un rol nuevo queda guardado en la lista de la empresa para marcar a otras personas
@@ -44,7 +49,9 @@ export function RolesAdicionales({ vinculoId, nombre, empresaId, onVolver }: { v
       setNuevo('')
     })
   const hay = (codigo: string) => Boolean(puestas?.some((x) => x.etiqueta === codigo))
-  const opciones = [...ETIQUETAS.map((e) => ({ codigo: e.codigo as string, titulo: e.titulo as string })), ...propios.map((r) => ({ codigo: codigoRolPropio(r.id), titulo: r.nombre }))]
+  // Alta dirección y personal de confianza (17/12/2026): no votan ni postulan en la elección del Comité de SST (RM 245-2021-TR).
+  const opciones = [...ETIQUETAS.map((e) => ({ codigo: e.codigo as string, titulo: e.titulo as string })), ...ETIQUETAS_ELECCION,
+    ...propios.map((r) => ({ codigo: codigoRolPropio(r.id), titulo: r.nombre }))]
   return (
     <fieldset className="form sedes-cuenta">
       <legend>Roles adicionales de {nombre}</legend>

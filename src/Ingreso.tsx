@@ -1,3 +1,4 @@
+import { SelectorLetra } from './SelectorLetra'
 import { SelectorTema } from './SelectorTema'
 import { LogIn } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
@@ -89,6 +90,7 @@ export function Ingreso({ aviso, onIngreso }: { aviso?: string; onIngreso: (clav
 
       <p className="form-note">¿Olvidaste tu contraseña? Pide al administrador de tu empresa que te dé una nueva.</p>
       <SelectorTema />
+      <SelectorLetra />
     </form>
   )
 }

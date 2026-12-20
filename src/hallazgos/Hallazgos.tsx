@@ -6,7 +6,7 @@ import { type PersonaLista, listarPersonas } from '../formatos/datos'
 import { hoyLocal } from '../inspecciones/ayudas'
 import { enlaceEvidencia } from '../inspecciones/datos'
 import { prepararFoto } from '../inspecciones/imagen'
-import { ir } from '../ruta'
+import { ir, useCapaAtras } from '../ruta'
 import {
   type CambioHallazgo, type EstadoHallazgo, type Hallazgo, NOMBRE_CAMBIO, NOMBRE_ESTADO_HALLAZGO, PlanIncompleto, cerrarHallazgo, gestionarHallazgo, hallazgoEnProceso,
   historialHallazgo, listarHallazgos, reabrirHallazgo, vencido,
@@ -35,6 +35,8 @@ export function Hallazgos({ empresaId, cuenta, gestiona, online, inspeccionId, f
   // Primero las tarjetas por fuente (formato); al elegir una, el detalle de sus hallazgos (pedido del dueño, 29/10/2026).
   const [fuente, setFuente] = useState<string | 'todas' | null>(inspeccionId || fuentes ? 'todas' : (fuenteFija ?? null))
   const hoy = hoyLocal()
+  // «Atrás» del celular: del detalle de una fuente a las tarjetas de fuentes.
+  useCapaAtras(fuente !== null && !inspeccionId && !fijo, () => (setFuente(null), setFiltro('pendientes'), setAbierto(null)))
 
   const cargar = useCallback(() => {
     listarHallazgos(empresaId).then(setLista, (e) => setError((e as Error).message))
@@ -93,7 +95,7 @@ export function Hallazgos({ empresaId, cuenta, gestiona, online, inspeccionId, f
         <>
           {!inspeccionId && !fijo && (
             <p className="nota">
-              <button className="btn-link" type="button" onClick={() => (setFuente(null), setFiltro('pendientes'), setAbierto(null))}>
+              <button className="btn-link" type="button" onClick={() => window.history.back()}>
                 <ArrowLeft size={16} aria-hidden="true" /> Todas las fuentes
               </button>
               {' · '}

@@ -38,7 +38,11 @@ import { Logo } from './marca/Logo'
 import { MenuLateral } from './MenuLateral'
 import { LogoBarra } from './marca/LogoBarra'
 import { InfoEmpresa, MenuPerfil, MiInformacion } from './perfil/Perfil'
-import { ir, useRuta } from './ruta'
+import { Ideas } from './ideas/Ideas'
+import { SalidaArchivo } from './salida'
+import { TarjetaPapel } from './papel/Papel'
+import { BotonIdea } from './ideas/EnviarIdea'
+import { ir, useRuta, atras, reemplazar } from './ruta'
 import { elegirSede, useSedeActiva, validarSede } from './sedeActiva'
 import { type Perfil, esAdminDeEmpresa, puede, useSesion } from './sesion'
 import { EquipoSst } from './equipo/EquipoSst'
@@ -111,6 +115,9 @@ function Inicio({ perfil, online }: { perfil: Perfil; online: boolean }) {
 
         {/* Mis hallazgos por cerrar (pedido del dueño, 29/10/2026). */}
         {perfil.empresaId && <MisHallazgos empresaId={perfil.empresaId} cuenta={perfil.id} online={online} />}
+
+        {/* Papel que se ahorra con lo que CRC digitaliza (pedido del dueño, 17/11/2026). */}
+        {(perfil.empresaId || perfil.esDueno) && <TarjetaPapel online={online} />}
       </div>
 
       {/* Alerta de sismos — Perú (pedido del dueño, 29/10/2026). */}
@@ -156,6 +163,7 @@ function Barra({ perfil, avisos, online }: { perfil: Perfil; avisos: Avisos; onl
             <ShieldCheck size={18} aria-hidden="true" /> <span>Intentos</span>
           </button>
         )}
+        <BotonIdea perfil={perfil} online={online} />
         <SelectorSede perfil={perfil} />
         <Emergencias />
         {perfil.empresaId && <Campana avisos={avisos} resuelve={puede(perfil, 'solicitudes.resolver')} />}
@@ -224,17 +232,17 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
     if (ruta[1] === 'nueva')
       return (
         <FormFicha
-          onCancelar={() => ir('/empresas')}
+          onCancelar={() => atras('/empresas')}
           onGuardar={async (ficha, sede) => {
             const id = await crearEmpresa(ficha, sede!)
-            ir(`/empresas/${id}`)
+            reemplazar(`/empresas/${id}`)
           }}
         />
       )
-    const volver = () => ir(`/empresas/${ruta[1]}`)
+    const volver = () => atras(`/empresas/${ruta[1]}`)
     if (ruta[2] === 'usuarios') return <Usuarios key={ruta[1]} empresaId={ruta[1]} esDueno miId={perfil.id} sedesPropias={null} onVolver={volver} />
     if (ruta[2] === 'listas') return <Listas key={ruta[1]} empresaId={ruta[1]} onVolver={volver} />
-    if (ruta[2] === 'carga') return <Carga key={ruta[1]} empresaId={ruta[1]} sedesPropias={null} onVolver={() => ir(`/empresas/${ruta[1]}/usuarios`)} />
+    if (ruta[2] === 'carga') return <Carga key={ruta[1]} empresaId={ruta[1]} sedesPropias={null} onVolver={() => atras(`/empresas/${ruta[1]}/usuarios`)} />
     if (ruta[2] === 'formatos' || ruta[2] === 'activos') {
       const rutas: Rutas = { formatos: `/empresas/${ruta[1]}/formatos`, activos: `/empresas/${ruta[1]}/activos`, volver: `/empresas/${ruta[1]}` }
       return PantallasFormatos({ empresaId: ruta[1], partes: ruta.slice(2), rutas, perfil })
@@ -246,6 +254,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
     return <MiInformacion perfil={perfil} online={online} />
   }
   if (ruta[0] === 'intentos' && perfil.esDueno) return <Intentos />
+  // Ideas y comentarios: solo el dueño de la plataforma (17/11/2026).
+  if (ruta[0] === 'ideas' && perfil.esDueno) return <Ideas online={online} />
   if (ruta[0] === 'inspecciones' && perfil.empresaId) {
     if (ruta[1] === 'llenar' && ruta[2] && esEquipoSso(perfil))
       return <PantallaLlenar key={ruta[2]} id={ruta[2]} cuenta={perfil.id} empresaId={perfil.empresaId} online={online} />
@@ -257,7 +267,7 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
       return <TipoInspeccion key={`${ruta[2]}${ruta[3] ?? ''}`} abrir={ruta[3] === 'registro' ? 'registro' : undefined} id={ruta[2]} empresaId={perfil.empresaId} cuenta={perfil.id} gestiona={esEquipoSso(perfil)} online={online} />
     // El detalle también lo abre cada firmante (la base de datos decide qué puede ver).
     if (ruta[1])
-      return <DetalleInspeccion key={`${ruta[1]}${ruta[2] ?? ''}`} auto={ruta[2] === 'excel' || ruta[2] === 'pdf' ? ruta[2] : undefined} id={ruta[1]} cuenta={perfil.id} empresaId={perfil.empresaId} online={online} esAdmin={esAdminDeEmpresa(perfil)}
+      return <DetalleInspeccion key={`${ruta[1]}${ruta[2] ?? ''}`} auto={ruta[2] === 'excel' || ruta[2] === 'pdf' || ruta[2] === 'vista' ? ruta[2] : undefined} id={ruta[1]} cuenta={perfil.id} empresaId={perfil.empresaId} online={online} esAdmin={esAdminDeEmpresa(perfil)}
         puedeAnular={esAdminDeEmpresa(perfil) || puede(perfil, 'inspecciones.anular')} puedeCorregir={esAdminDeEmpresa(perfil) || puede(perfil, 'inspecciones.editar_cerrada')} solicita={perfil.rolCodigo === 'gestor'} />
     if (esEquipoSso(perfil)) return <Inspecciones empresaId={perfil.empresaId} cuenta={perfil.id} online={online} />
   }
@@ -301,17 +311,17 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
     return <Solicitudes cuenta={perfil.id} resuelve={puede(perfil, 'solicitudes.resolver')} online={online} />
   // El gestor maneja el personal de sus sedes (usuarios y usuarios gestores): solo las pantallas de Usuarios y de la carga por Excel.
   if (ruta[0] === 'mi-empresa' && perfil.rolCodigo === 'gestor' && perfil.empresaId && (ruta[1] === 'usuarios' || ruta[1] === 'carga')) {
-    if (ruta[1] === 'carga') return <Carga empresaId={perfil.empresaId} sedesPropias={perfil.sedes} onVolver={() => ir('/mi-empresa/usuarios')} />
-    return <Usuarios empresaId={perfil.empresaId} esDueno={false} miId={perfil.id} sedesPropias={perfil.sedes} rolMio="gestor" onVolver={() => ir('/perfil')} />
+    if (ruta[1] === 'carga') return <Carga empresaId={perfil.empresaId} sedesPropias={perfil.sedes} onVolver={() => atras('/mi-empresa/usuarios')} />
+    return <Usuarios empresaId={perfil.empresaId} esDueno={false} miId={perfil.id} sedesPropias={perfil.sedes} rolMio="gestor" onVolver={() => atras('/perfil')} />
   }
   if (ruta[0] === 'mi-empresa' && esAdminDeEmpresa(perfil) && perfil.empresaId) {
     // «Mi empresa» vive ahora en Perfil → Información de la empresa (revisión de diseño, obs. 11).
     // El administrador de sede maneja las personas de sus sedes; las listas, los contactos y los logos son del administrador general.
     const general = perfil.rolCodigo === 'admin_empresa'
-    const volver = () => ir('/perfil/empresa')
+    const volver = () => atras('/perfil/empresa')
     if (ruta[1] === 'usuarios') return <Usuarios empresaId={perfil.empresaId} esDueno={false} miId={perfil.id} sedesPropias={general ? null : perfil.sedes} rolMio={perfil.rolCodigo ?? 'admin_empresa'} puedeFacultades={puede(perfil, 'facultades.dar')} onVolver={volver} />
     if (ruta[1] === 'listas' && general) return <Listas empresaId={perfil.empresaId} onVolver={volver} />
-    if (ruta[1] === 'carga') return <Carga empresaId={perfil.empresaId} sedesPropias={general ? null : perfil.sedes} onVolver={() => ir('/mi-empresa/usuarios')} />
+    if (ruta[1] === 'carga') return <Carga empresaId={perfil.empresaId} sedesPropias={general ? null : perfil.sedes} onVolver={() => atras('/mi-empresa/usuarios')} />
     return <InfoEmpresa empresaId={perfil.empresaId} online={online} esAdmin={general} esAdminSede={!general} />
   }
   return null
@@ -387,6 +397,7 @@ export default function App() {
         )}
         {!legal && <PieLegal />}
         <AvisoCookies />
+        <SalidaArchivo />
       </main>
     )
   }

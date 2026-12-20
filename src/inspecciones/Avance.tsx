@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Aviso, Seccion } from '../empresas/campos'
 import { NOMBRE_FRECUENCIA } from '../formatos/datos'
-import { ir } from '../ruta'
+import { atras, ir, useCapaAtras } from '../ruta'
 import { hoyLocal } from './ayudas'
 import { type CopiaLocal, type FormatoLocal, bajarCopia, leerCopia } from './campo'
 import { type FilaAvance, avancePeriodo, conFrecuencias, frecuenciasActuales } from './datos'
@@ -44,6 +44,7 @@ export function Avance({ empresaId, cuenta, online }: { empresaId: string; cuent
   const [copia, setCopia] = useState<CopiaLocal | null | undefined>(undefined)
   const [sede, setSede] = useState('')
   const [elegido, setElegido] = useState<string | null>(null)
+  useCapaAtras(elegido !== null, () => setElegido(null)) // «atrás» del celular: de un formato a la lista de avance
   const [tipoBomba, setTipoBomba] = useState('')
   const [resumen, setResumen] = useState<Record<string, { periodo: Periodo; hechos: number; total: number | null } | string>>({})
 
@@ -83,8 +84,8 @@ export function Avance({ empresaId, cuenta, online }: { empresaId: string; cuent
   const formato = elegido === 'bombas' ? bombaElegida : programados.find((f) => f.plantilla.id === elegido)
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => (elegido ? setElegido(null) : ir('/inspecciones'))}>
-        <ArrowLeft size={18} aria-hidden="true" /> {elegido ? 'Avance por período' : 'Inspecciones'}
+      <button className="btn-link volver" type="button" onClick={() => (elegido ? window.history.back() : atras('/inspecciones'))}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>{elegido === 'bombas' ? 'Inspección de bomba' : formato ? formato.plantilla.nombre : 'Avance por período'}</h1>
@@ -217,7 +218,7 @@ function DetalleAvance({ formato, sede, copia, online }: { formato: FormatoLocal
     }
   }, [formato, sede, periodo, online])
 
-  async function excel(como: 'excel' | 'pdf' = 'excel') {
+  async function excel(como: 'excel' | 'pdf' | 'vista' = 'excel') {
     if (!filas || !periodo) return
     setError(null)
     setAviso(null)
@@ -266,6 +267,9 @@ function DetalleAvance({ formato, sede, copia, online }: { formato: FormatoLocal
         </button>
         <button className="btn-sec" type="button" disabled={!filas || armando} onClick={() => void excel('pdf')}>
           <FileText size={18} aria-hidden="true" /> PDF del período
+        </button>
+        <button className="btn-sec" type="button" disabled={!filas || armando} onClick={() => void excel('vista')}>
+          <Eye size={18} aria-hidden="true" /> Previsualizar PDF
         </button>
       </div>
       {pideRegistro && (

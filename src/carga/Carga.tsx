@@ -207,7 +207,7 @@ export function Carga({ empresaId, sedesPropias, onVolver }: { empresaId: string
   return (
     <div className="detalle">
       <button className="btn-link volver" type="button" onClick={onVolver}>
-        <ArrowLeft size={18} aria-hidden="true" /> Usuarios
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>Cargar personal desde Excel</h1>

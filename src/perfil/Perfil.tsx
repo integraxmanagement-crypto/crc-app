@@ -1,4 +1,5 @@
 import { Esqueleto } from '../Esqueleto'
+import { SelectorLetra } from '../SelectorLetra'
 import { SelectorTema } from '../SelectorTema'
 import { ArrowLeft, Building2, ChevronDown, Database, Inbox, LogOut, UserRound, Users, Wifi, WifiOff } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -6,7 +7,7 @@ import { Aviso, Dato, Seccion } from '../empresas/campos'
 import { DetalleEmpresa } from '../empresas/DetalleEmpresa'
 import { conLimite, db, mensaje } from '../empresas/datos'
 import { type DbState, useDatabase, useMenu } from '../hooks'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { type Perfil, esAdminDeEmpresa, salir } from '../sesion'
 
 /**
@@ -53,6 +54,8 @@ export function MenuPerfil({ perfil }: { perfil: Perfil }) {
           <div className="perfil-tema">
             <small>Apariencia</small>
             <SelectorTema />
+            <small>Tamaño de letra</small>
+            <SelectorLetra />
           </div>
           <button type="button" role="menuitem" onClick={elegir(() => void salir())}>
             <LogOut size={18} aria-hidden="true" /> Cerrar sesión
@@ -216,8 +219,8 @@ function FichaEmpresa({ empresaId, online }: { empresaId: string; online: boolea
 
 function Volver() {
   return (
-    <button className="btn-link volver" type="button" onClick={() => ir('/')}>
-      <ArrowLeft size={18} aria-hidden="true" /> Inicio
+    <button className="btn-link volver" type="button" onClick={() => atras('/')}>
+      <ArrowLeft size={18} aria-hidden="true" /> Atrás
     </button>
   )
 }

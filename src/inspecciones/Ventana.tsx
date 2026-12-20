@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useCapaAtras } from '../ruta'
 
 const ENFOCABLES = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -11,6 +12,7 @@ const ENFOCABLES = 'a[href],button:not([disabled]),input:not([disabled]):not([ty
 export function Ventana({ titulo, onCerrar, children, angosta = false }: { titulo: string; onCerrar: () => void; children: ReactNode; angosta?: boolean }) {
   const caja = useRef<HTMLDivElement>(null)
   const cerrar = useRef(onCerrar)
+  useCapaAtras(true, onCerrar) // el botón «atrás» del celular la cierra sin salir de la pantalla
   useEffect(() => {
     cerrar.current = onCerrar
   })

@@ -1,4 +1,4 @@
-import { FileSpreadsheet, FileText, HardHat, PenLine, Plus, Search, ShieldCheck } from 'lucide-react'
+import { FileSpreadsheet, FileText, HardHat, PenLine, Plus, Search, ShieldCheck, Eye } from 'lucide-react'
 import { usePdfAutomatico } from '../inspecciones/pdf'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -318,8 +318,8 @@ function GenerarRegistroEpp({ trabajador, entregas, empresaId, nombre, cargo }: 
   const [firma, setFirma] = useState<Uint8Array | null>(null)
   const [firmando, setFirmando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [armandoDe, setArmandoDe] = useState<'excel' | 'pdf' | null>(null)
-  const [listoDe, setListoDe] = useState<'excel' | 'pdf' | null>(null)
+  const [armandoDe, setArmandoDe] = useState<'excel' | 'pdf' | 'vista' | null>(null)
+  const [listoDe, setListoDe] = useState<'excel' | 'pdf' | 'vista' | null>(null)
   const [vistaPdf, setVistaPdf] = useState<Awaited<ReturnType<typeof entregarRegistro>>>(null)
   const [empresa, setEmpresa] = useState<EmpresaEpp | null>(null)
   const [config, setConfig] = useState<ConfigFormato | null>(null)
@@ -336,7 +336,7 @@ function GenerarRegistroEpp({ trabajador, entregas, empresaId, nombre, cargo }: 
   // PDF: se descarga solo, sin abrir «Imprimir» (09/11/2026).
   usePdfAutomatico(vistaPdf, () => setVistaPdf(null), setError)
 
-  async function generar(como: 'excel' | 'pdf') {
+  async function generar(como: 'excel' | 'pdf' | 'vista') {
     setError(null)
     if (!empresa || !config) return setError('Todavía se están cargando los datos de la empresa. Reintenta en un momento.')
     setArmandoDe(como)
@@ -378,6 +378,9 @@ function GenerarRegistroEpp({ trabajador, entregas, empresaId, nombre, cargo }: 
           </button>
           <button className="btn" type="button" disabled={ocupado || !entregas.length} onClick={() => void generar('pdf')}>
             {armandoDe === 'pdf' || listoDe === 'pdf' ? <InsigniaListo armando={armandoDe === 'pdf'} listo={listoDe === 'pdf'} /> : <FileText size={18} aria-hidden="true" />} {armandoDe === 'pdf' ? 'Armando…' : listoDe === 'pdf' ? '¡Listo!' : 'Generar en PDF'}
+          </button>
+          <button className="btn-sec" type="button" disabled={ocupado || !entregas.length} onClick={() => void generar('vista')}>
+            <Eye size={18} aria-hidden="true" /> {armandoDe === 'vista' ? 'Armando…' : 'Previsualizar PDF'}
           </button>
         </div>
         {!entregas.length && <p className="nota">Registra al menos una entrega para generar el registro.</p>}

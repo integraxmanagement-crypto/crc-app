@@ -9,3 +9,8 @@ try {
 } catch (e) {
   document.documentElement.setAttribute('data-theme', 'light')
 }
+// Tamaño de letra elegido (Perfil → Apariencia), también antes de dibujar la app.
+try {
+  var l = localStorage.getItem('crc-letra')
+  if (l === 'pequena' || l === 'grande' || l === 'muy-grande') document.documentElement.setAttribute('data-letra', l)
+} catch (e) {}

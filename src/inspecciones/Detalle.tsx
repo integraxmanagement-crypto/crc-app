@@ -1,14 +1,14 @@
 import { plural } from '../plural'
 import { usePdfAutomatico } from './pdf'
 import { Esqueleto } from '../Esqueleto'
-import { ArrowLeft, Ban, FileSpreadsheet, FileText, Pencil, Printer } from 'lucide-react'
+import { ArrowLeft, Ban, FileSpreadsheet, FileText, Pencil, Printer, Eye } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Aviso, Seccion } from '../empresas/campos'
 import { db } from '../empresas/datos'
 import { type Fila, type Respuesta, puntoVisible, seccionesVisibles, sinOcultas } from '../formatos/motor'
 import type { Punto } from '../formatos/receta'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { solicitarCambio } from '../solicitudes/datos'
 import { type CopiaLocal, bajarCopia, leerCopia } from './campo'
 import {
@@ -18,6 +18,7 @@ import { gruposDe, llenarExcel, marcasDeExcel, partes, valoresDe } from './excel
 import { llenarExcelPeriodo, valoresFilas, valoresGenerales } from './excelPeriodo'
 import { vistaDeExcel } from './excelVista'
 import { VistaExcel } from './VistaExcel'
+import { previsualizarExcel } from '../entrega'
 import { datosHoja, excelDeFormato, fotoPng, guardarExcel, logoPng } from './hoja'
 import { hoyLocal } from './ayudas'
 import { PuntoCampo } from './Llenar'
@@ -38,7 +39,7 @@ const ESTADO_FIRMA: Record<FirmaServidor['estado'], [string, string]> = {
  * anular las puede el administrador.
  */
 export function DetalleInspeccion({ id, cuenta, empresaId, online, esAdmin, auto, puedeAnular = esAdmin, puedeCorregir = esAdmin, solicita = false }: {
-  id: string; cuenta: string; empresaId: string; online: boolean; esAdmin: boolean; auto?: 'excel' | 'pdf'
+  id: string; cuenta: string; empresaId: string; online: boolean; esAdmin: boolean; auto?: 'excel' | 'pdf' | 'vista'
   // Etapa 2: el gestor sin la facultad no corrige ni anula; lo pide y un administrador de su sede lo aprueba o lo deniega.
   puedeAnular?: boolean; puedeCorregir?: boolean; solicita?: boolean
 }) {
@@ -146,13 +147,14 @@ export function DetalleInspeccion({ id, cuenta, empresaId, online, esAdmin, auto
     return llenarExcel(archivo, valoresDe(datos), imagenes, gruposDe(datos))
   }
 
-  async function descargar(como: 'excel' | 'pdf') {
+  async function descargar(como: 'excel' | 'pdf' | 'vista') {
     setError(null)
     setAviso(null)
     try {
       const lleno = await armarExcel()
       if (!lleno) return
       if (como === 'excel') guardarExcel(lleno, `Inspeccion-${i.numero}-${i.plantillas?.nombre ?? 'formato'}`)
+      else if (como === 'vista') previsualizarExcel(lleno, `Inspeccion-${i.numero}-${i.plantillas?.nombre ?? 'formato'}`)
       else setVistaPdf(vistaDeExcel(await partes(lleno), `Inspeccion-${i.numero}-${i.plantillas?.nombre ?? 'formato'}`))
     } catch (e) {
       setError(`No se pudo armar el ${como === 'excel' ? 'Excel' : 'PDF'}: ${(e as Error).message}`)
@@ -161,8 +163,8 @@ export function DetalleInspeccion({ id, cuenta, empresaId, online, esAdmin, auto
 
   return (
     <div className="detalle detalle-inspeccion">
-      <button className="btn-link volver no-imprimir" type="button" onClick={() => ir('/inspecciones')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Inspecciones
+      <button className="btn-link volver no-imprimir" type="button" onClick={() => atras('/inspecciones')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab fila-entre">
         <div>
@@ -182,6 +184,11 @@ export function DetalleInspeccion({ id, cuenta, empresaId, online, esAdmin, auto
           <button className="btn-sec" type="button" onClick={() => void descargar('pdf')}>
             <FileText size={18} aria-hidden="true" /> PDF
           </button>
+          {tieneExcel && (
+            <button className="btn-link" type="button" onClick={() => void descargar('vista')}>
+              <Eye size={18} aria-hidden="true" /> Previsualizar PDF
+            </button>
+          )}
           {/* Con Excel de la organización, «Imprimir» saca esa misma hoja (como el PDF); sin él, la hoja simple de CRC. */}
           <button className="btn-link" type="button" onClick={() => (tieneExcel ? void descargar('pdf') : window.print())}>
             <Printer size={18} aria-hidden="true" /> Imprimir

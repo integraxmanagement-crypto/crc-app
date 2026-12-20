@@ -3,7 +3,7 @@ import { Esqueleto } from '../Esqueleto'
 import { ArrowLeft, MessageCircle, Pencil, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Aviso, Campo, Seccion } from '../empresas/campos'
-import { ir } from '../ruta'
+import { atras } from '../ruta'
 import { type Contacto, type Nodo, agregarNodo, armarEquipoActual, editarNodo, equipoSstHabilitado, gestoresParaVincular, guardarMiWhatsapp, leerMiWhatsapp, listarContactos, listarNodos, quitarNodo, vincularNodo } from './datos'
 
 type Arbol = Nodo & { hijos: Arbol[] }
@@ -119,8 +119,8 @@ export function EquipoSst({ online, inicio = false, puedeEditar = false, esGener
   const vacio = habilitado !== false && nodos !== null && !nodos.length
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => ir('/')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Inicio
+      <button className="btn-link volver" type="button" onClick={() => atras('/')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>Equipo de SST</h1>

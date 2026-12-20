@@ -2,7 +2,7 @@ import { Esqueleto } from '../Esqueleto'
 import { ArrowLeft, Check, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Seccion } from '../empresas/campos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { type Solicitud, NOMBRE_ESTADO, aprobarSolicitud, listarSolicitudes, marcarSolicitudVista, nombresDe, resolverSolicitud } from './datos'
 
 const OPERACION: Record<string, string> = {
@@ -46,8 +46,8 @@ export function Solicitudes({ cuenta, resuelve, online }: { cuenta: string; resu
 
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => ir('/')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Inicio
+      <button className="btn-link volver" type="button" onClick={() => atras('/')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>Solicitudes de cambio</h1>

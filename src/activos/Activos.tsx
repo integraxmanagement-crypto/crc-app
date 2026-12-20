@@ -10,7 +10,7 @@ import {
 } from '../formatos/datos'
 import type { Rutas } from '../formatos/Formatos'
 import { aplicaSubtipo, todosLosPuntos } from '../formatos/receta'
-import { ir } from '../ruta'
+import { atras } from '../ruta'
 import { type Unidad, leerListas, unidadesAsignables } from '../usuarios/datos'
 import { ListasFormatos } from './ListasFormatos'
 import { Tipos } from './Tipos'
@@ -59,8 +59,8 @@ export function Activos({ empresaId, rutas, puedeEditar, esDueno }: { empresaId:
 
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => ir(rutas.formatos)}>
-        <ArrowLeft size={18} aria-hidden="true" /> Formatos de inspección
+      <button className="btn-link volver" type="button" onClick={() => atras(rutas.formatos)}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       <header className="detalle-cab">
         <h1>Activos y listas</h1>

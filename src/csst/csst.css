@@ -490,13 +490,3 @@
   min-width: 1rem;
   vertical-align: middle;
 }
-
-/* Ventana angosta (la usa el comité de SST). */
-.ventana-angosta {
-  width: min(36rem, 100%);
-}
-
-.ventana-angosta .ventana-cuerpo {
-  padding-right: 0.75rem;
-  scrollbar-gutter: stable;
-}

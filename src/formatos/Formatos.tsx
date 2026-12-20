@@ -2,7 +2,7 @@ import { Esqueleto } from '../Esqueleto'
 import { ArrowLeft, ClipboardCheck, Copy, Eye, FilePlus2, Pencil } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { Aviso, Campo, Seccion } from '../empresas/campos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import type { Frecuencia } from './base'
 import {
   NOMBRE_ESTADO, NOMBRE_FRECUENCIA, type Plantilla, type TipoActivo, copiarPlantilla, listarPlantillas, listarPlantillasBase, listarTipos,
@@ -86,8 +86,8 @@ export function Formatos({ empresaId, rutas, puedeEditar }: { empresaId: string;
   return (
     <div className="detalle">
       {rutas.volver && (
-        <button className="btn-link volver" type="button" onClick={() => ir(rutas.volver!)}>
-          <ArrowLeft size={18} aria-hidden="true" /> Ficha de la empresa
+        <button className="btn-link volver" type="button" onClick={() => atras(rutas.volver!)}>
+          <ArrowLeft size={18} aria-hidden="true" /> Atrás
         </button>
       )}
       <header className="detalle-cab fila-entre">

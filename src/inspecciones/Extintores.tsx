@@ -3,7 +3,7 @@ import { usePdfAutomatico } from './pdf'
 import { InsigniaListo } from '../InsigniaListo'
 import { plural } from '../plural'
 import { Esqueleto } from '../Esqueleto'
-import { ClipboardCheck, FileSpreadsheet, FileText, ListChecks, PenLine, Pencil, Plus, Search, Upload } from 'lucide-react'
+import { ClipboardCheck, FileSpreadsheet, FileText, ListChecks, PenLine, Pencil, Plus, Search, Upload, Eye } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FormActivo, FormBaja, useContextoActivos } from '../activos/Activos'
@@ -745,8 +745,8 @@ function GenerarRegistro({ nombreArchivo, formato, copia, sede, semanas, hoy, cu
   const [aviso, setAviso] = useState<string | null>(null)
   const [armando, setArmando] = useState(false)
   // Qué botón terminó bien (muestra la insignia de «listo» unos 4 s).
-  const [listoDe, setListoDe] = useState<'excel' | 'pdf' | null>(null)
-  const [armandoDe, setArmandoDe] = useState<'excel' | 'pdf' | null>(null)
+  const [listoDe, setListoDe] = useState<'excel' | 'pdf' | 'vista' | null>(null)
+  const [armandoDe, setArmandoDe] = useState<'excel' | 'pdf' | 'vista' | null>(null)
   const [vistaPdf, setVistaPdf] = useState<ReturnType<typeof vistaDeExcel> | null>(null)
 
   useEffect(() => {
@@ -778,7 +778,7 @@ function GenerarRegistro({ nombreArchivo, formato, copia, sede, semanas, hoy, cu
     setFecha(p === 'semana' ? (semanas.find((s) => s.clave === semana)?.hasta ?? '') : '') // por mes se pide la fecha
   }
 
-  async function generar(como: 'excel' | 'pdf') {
+  async function generar(como: 'excel' | 'pdf' | 'vista') {
     setError(null)
     setAviso(null)
     if (!elegido) return
@@ -890,6 +890,9 @@ function GenerarRegistro({ nombreArchivo, formato, copia, sede, semanas, hoy, cu
           </button>
           <button className="btn" type="button" disabled={armando || tieneExcel === null} onClick={() => void generar('pdf')}>
             {armandoDe === 'pdf' || listoDe === 'pdf' ? <InsigniaListo armando={armandoDe === 'pdf'} listo={listoDe === 'pdf'} /> : <FileText size={18} aria-hidden="true" />} {armandoDe === 'pdf' ? 'Armando…' : listoDe === 'pdf' ? '¡Listo!' : 'Generar en PDF'}
+          </button>
+          <button className="btn-sec" type="button" disabled={armando || tieneExcel === null} onClick={() => void generar('vista')}>
+            <Eye size={18} aria-hidden="true" /> {armandoDe === 'vista' ? 'Armando…' : 'Previsualizar PDF'}
           </button>
         </div>
       )}

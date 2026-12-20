@@ -4,7 +4,7 @@ import { ArrowLeft, CalendarDays, Eye, FilePlus2, FileSpreadsheet, FileText, Upl
 import { useEffect, useState } from 'react'
 import { Aviso, Seccion } from '../empresas/campos'
 import { NOMBRE_FRECUENCIA } from '../formatos/datos'
-import { ir } from '../ruta'
+import { ir, atras } from '../ruta'
 import { type CopiaLocal, bajarCopia, leerCopia, useCampo } from './campo'
 import { type Hallazgo, listarHallazgos } from '../hallazgos/datos'
 import { type InspeccionDelMes, type ResumenInspeccion, conFrecuencias, frecuenciasActuales, inspeccionesDelMes, listarInspecciones, resultadosDeFormato, type ResultadoInspeccion } from './datos'
@@ -70,8 +70,8 @@ export function TipoInspeccion({ id, empresaId, cuenta, gestiona, online, abrir 
 
   return (
     <div className="detalle">
-      <button className="btn-link volver" type="button" onClick={() => ir('/inspecciones')}>
-        <ArrowLeft size={18} aria-hidden="true" /> Inspecciones
+      <button className="btn-link volver" type="button" onClick={() => atras('/inspecciones')}>
+        <ArrowLeft size={18} aria-hidden="true" /> Atrás
       </button>
       {copia === undefined ? (
         <Esqueleto forma="lista" />
@@ -237,6 +237,7 @@ function TablaPorMes({ plantillaId, frecuencia, online, descargas = false }: { p
                             <button type="button" className="celda-btn" onClick={() => ir(`/inspecciones/${i.id}`)}><Eye size={14} aria-hidden="true" /> Ver</button>
                             <button type="button" className="celda-btn" onClick={() => ir(`/inspecciones/${i.id}/excel`)}><FileSpreadsheet size={14} aria-hidden="true" /> Excel</button>
                             <button type="button" className="celda-btn" onClick={() => ir(`/inspecciones/${i.id}/pdf`)}><FileText size={14} aria-hidden="true" /> PDF</button>
+                            <button type="button" className="celda-btn" onClick={() => ir(`/inspecciones/${i.id}/vista`)}><Eye size={14} aria-hidden="true" /> Previsualizar PDF</button>
                           </span>
                         ) : (
                           <button key={i.id} type="button" className="celda-btn" title={i.resultado ?? ''} onClick={() => ir(`/inspecciones/${i.id}`)}>

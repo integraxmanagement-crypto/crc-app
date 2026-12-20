@@ -1,10 +1,10 @@
-import { LineChart, UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, Vote, X, type LucideIcon } from 'lucide-react'
+import { Lightbulb, LineChart, UsersRound, CalendarDays, ChevronDown, ClipboardList, FileText, Folder, GraduationCap, HardHat, HeartPulse, Home, ListChecks, ListTodo, ShieldCheck, Siren, Vote, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { type CopiaLocal, leerCopia } from './inspecciones/campo'
 import { type Categoria, agruparPorCategoria } from './inspecciones/categorias'
 
 const ICONO_CATEGORIA: Record<Categoria, LucideIcon> = { seguridad: ShieldCheck, emergencias: Siren, salud: HeartPulse, otras: Folder }
-import { ir, useRuta } from './ruta'
+import { ir, useRuta, useCapaAtras } from './ruta'
 import { type Perfil, puede } from './sesion'
 import { useEscritorio } from './useEscritorio'
 import { Logo } from './marca/Logo'
@@ -28,6 +28,7 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
   // La página en la que está la persona se resalta en el menú (y se anuncia como «página actual»).
   const aqui = (activo: boolean) => (activo ? { className: 'activo', 'aria-current': 'page' as const } : {})
   const visible = abierto || escritorio
+  useCapaAtras(abierto && !escritorio, onCerrar)
 
   // Los tipos de inspección del equipo; en el primer ingreso la copia de formatos tarda unos segundos en bajar.
   useEffect(() => {
@@ -171,6 +172,12 @@ export function MenuLateral({ perfil, equipoSso, online, abierto, onCerrar }: { 
           {perfil.empresaId && !equipoSso && (
             <button type="button" onClick={ir_('/mis-actividades')} {...aqui(ruta[0] === 'mis-actividades')}>
               <CalendarDays size={18} aria-hidden="true" /> Mis actividades del programa
+            </button>
+          )}
+          {/* Ideas y comentarios: al final, debajo de Equipo de SST, solo para el dueño (17/11/2026). */}
+          {perfil.esDueno && (
+            <button type="button" onClick={ir_('/ideas')} {...aqui(ruta[0] === 'ideas')}>
+              <Lightbulb size={18} aria-hidden="true" /> Ideas y comentarios
             </button>
           )}
         </nav>
