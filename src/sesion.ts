@@ -33,6 +33,8 @@ export type Perfil = {
   // Términos y política de privacidad (punto 5): versión vigente según el servidor y si esta persona ya la aceptó.
   terminosVersion: string | null
   terminosAceptados: boolean
+  // «Ver como» (20/12/2026): la sesión la abrió el dueño de la plataforma para mirar como esta persona. Solo se puede mirar, no cambiar nada.
+  soloLectura: boolean
 }
 
 /** ¿La cuenta tiene este permiso (por su rol o por una facultad marcada)? El dueño de la plataforma no pasa por aquí. */
@@ -60,7 +62,7 @@ function guardarPerfil(perfil: Perfil | null) {
 function perfilGuardado(id: string): Perfil | null {
   try {
     const p = JSON.parse(localStorage.getItem(CLAVE_PERFIL) ?? 'null') as Perfil | null
-    return p?.id === id ? { ...p, sedes: p.sedes ?? [], permisos: p.permisos ?? [], terminosVersion: p.terminosVersion ?? null, terminosAceptados: p.terminosAceptados ?? false } : null
+    return p?.id === id ? { ...p, sedes: p.sedes ?? [], permisos: p.permisos ?? [], terminosVersion: p.terminosVersion ?? null, terminosAceptados: p.terminosAceptados ?? false, soloLectura: p.soloLectura ?? false } : null
   } catch {
     return null
   }
@@ -88,6 +90,8 @@ async function leerPerfil(id: string): Promise<Perfil | null> {
   if (!p) return null
   const v = p.vinculo
   if (!v && !p.es_dueno) return null
+  // Si no se puede saber, se trata como sesión normal: el seguro de verdad está en la base de datos, esto solo ordena las pantallas.
+  const { data: soloLectura } = await supabase.rpc('ver_como_activo')
   return {
     id,
     apellidosNombres: p.apellidos_nombres,
@@ -105,6 +109,7 @@ async function leerPerfil(id: string): Promise<Perfil | null> {
     permisos: p.permisos ?? [],
     terminosVersion: p.terminos_version ?? null,
     terminosAceptados: Boolean(p.terminos_aceptados_en),
+    soloLectura: soloLectura === true,
   }
 }
 
@@ -223,7 +228,66 @@ export async function aceptarTerminos(version: string): Promise<string | null> {
 
 export async function salir() {
   guardarPerfil(null)
+  localStorage.removeItem(CLAVE_DUENO_VER_COMO)
   await supabase?.auth.signOut({ scope: 'local' })
+}
+
+// ───── «Ver como» (20/12/2026) ─────
+// El dueño de la plataforma abre una sesión de SOLO LECTURA como otra persona. Su propia sesión se guarda aquí mientras tanto
+// para volver a ella con un botón. La sesión de la otra persona no sirve para escribir: lo impide la base de datos.
+const CLAVE_DUENO_VER_COMO = 'crc.ver-como.dueno'
+
+export type PersonaVerComo = { persona_id: string; apellidos_nombres: string; documento: string; empresa: string; rol_codigo: string; rol: string | null }
+
+/** Busca personas para mirar como ellas (solo el dueño). Devuelve las coincidencias o un mensaje de error en lenguaje simple. */
+export async function buscarVerComo(texto: string): Promise<{ lista: PersonaVerComo[] } | { error: string }> {
+  if (!supabase) return { error: 'La app aún no está conectada a la base de datos.' }
+  if (!navigator.onLine) return { error: 'Sin conexión. Necesitas señal.' }
+  const { data, error } = await supabase.rpc('ver_como_lista', { p_buscar: texto })
+  if (error) return { error: error.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo buscar. Intenta de nuevo.' }
+  return { lista: (data ?? []) as PersonaVerComo[] }
+}
+
+/** Abre la app como esa persona, en solo lectura. Devuelve un mensaje de error en lenguaje simple, o null si se abrió. */
+export async function abrirVerComo(personaId: string): Promise<string | null> {
+  if (!supabase) return 'La app aún no está conectada a la base de datos.'
+  if (!navigator.onLine) return 'Sin conexión. Necesitas señal.'
+  const { data: mia } = await supabase.auth.getSession()
+  if (!mia.session) return 'Tu sesión terminó. Vuelve a ingresar.'
+  const { data, error } = await supabase.functions.invoke('ver-como', { body: { persona_id: personaId } })
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const cuerpo = await error.context.json().catch(() => null)
+      if (cuerpo?.error) return String(cuerpo.error)
+    }
+    return 'No se pudo abrir la vista. Intenta de nuevo.'
+  }
+  localStorage.setItem(CLAVE_DUENO_VER_COMO, JSON.stringify({ access_token: mia.session.access_token, refresh_token: mia.session.refresh_token }))
+  guardarPerfil(null)
+  const { error: errorSesion } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token })
+  if (errorSesion) {
+    localStorage.removeItem(CLAVE_DUENO_VER_COMO)
+    await supabase.auth.setSession({ access_token: mia.session.access_token, refresh_token: mia.session.refresh_token })
+    return 'No se pudo abrir la vista. Intenta de nuevo.'
+  }
+  return null
+}
+
+/** Vuelve a la cuenta del dueño. Si su sesión guardada ya no sirve, se pide ingresar de nuevo. */
+export async function salirDeVerComo(): Promise<string | null> {
+  if (!supabase) return null
+  let guardada: { access_token: string; refresh_token: string } | null = null
+  try {
+    guardada = JSON.parse(localStorage.getItem(CLAVE_DUENO_VER_COMO) ?? 'null')
+  } catch { /* se pide ingresar */ }
+  localStorage.removeItem(CLAVE_DUENO_VER_COMO)
+  guardarPerfil(null)
+  // Se pasa directo a la sesión del dueño (sin cerrar antes la otra) para no mostrar la pantalla de ingreso un instante.
+  // La sesión de la otra persona ya no tiene dónde guardarse y de todos modos solo sirve para mirar.
+  const { error } = guardada ? await supabase.auth.setSession(guardada) : { error: true }
+  if (!error) return null
+  await supabase.auth.signOut({ scope: 'local' })
+  return 'Terminó la vista. Ingresa con tu cuenta.'
 }
 
 /** Cambia la contraseña en el servidor, que aplica las reglas de CRC. Devuelve un error en lenguaje simple, o null. */

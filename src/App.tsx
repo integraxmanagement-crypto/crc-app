@@ -38,7 +38,9 @@ import { Logo } from './marca/Logo'
 import { MenuLateral } from './MenuLateral'
 import { LogoBarra } from './marca/LogoBarra'
 import { InfoEmpresa, MenuPerfil, MiInformacion } from './perfil/Perfil'
+import { AvisoVerComo } from './perfil/VerComo'
 import { Ideas } from './ideas/Ideas'
+import { Reclamos } from './reclamos/Reclamos'
 import { SalidaArchivo } from './salida'
 import { TarjetaPapel } from './papel/Papel'
 import { BotonIdea } from './ideas/EnviarIdea'
@@ -256,6 +258,8 @@ function Gestion({ perfil, ruta, online }: { perfil: Perfil; ruta: string[]; onl
   if (ruta[0] === 'intentos' && perfil.esDueno) return <Intentos />
   // Ideas y comentarios: solo el dueño de la plataforma (17/11/2026).
   if (ruta[0] === 'ideas' && perfil.esDueno) return <Ideas online={online} />
+  // Reclamos y consultas: cualquier persona con cuenta escribe al dueño; el dueño los ve todos y responde (21/12/2026).
+  if (ruta[0] === 'reclamos') return <Reclamos perfil={perfil} online={online} />
   if (ruta[0] === 'inspecciones' && perfil.empresaId) {
     if (ruta[1] === 'llenar' && ruta[2] && esEquipoSso(perfil))
       return <PantallaLlenar key={ruta[2]} id={ruta[2]} cuenta={perfil.id} empresaId={perfil.empresaId} online={online} />
@@ -337,7 +341,8 @@ export default function App() {
   // se envía la cola y se actualiza la copia local de formatos y activos.
   const perfil = sesion.fase === 'dentro' ? sesion.perfil : null
   useEffect(() => void pedirPersistencia(), [])
-  useSincronizacion(perfil?.id ?? null, perfil?.empresaId ?? null, online, perfil ? esEquipoSso(perfil) : false)
+  // Al mirar como otra persona («ver como») no se envía ni se guarda nada de su cola de trabajo sin señal.
+  useSincronizacion(perfil && !perfil.soloLectura ? perfil.id : null, perfil?.empresaId ?? null, online, perfil ? esEquipoSso(perfil) : false)
   // Campana: planes de acción a mi cargo, firmas y solicitudes, en una sola llamada cada 2 minutos.
   const avisos = useAvisos(perfil?.empresaId ? perfil.id : null, online)
   // Al cambiar la sede activa, las pantallas se arman de nuevo con los datos de esa sede.
@@ -349,7 +354,9 @@ export default function App() {
   const qr = ruta[0] === 'qr' && /^[0-9a-f]{64}$/.test(ruta[1] ?? '') ? ruta[1] : null
   // Voto por enlace de la elección del Comité de SST (#/votar/<código>, 17/12/2026): sin cuenta, con el número de documento.
   const voto = ruta[0] === 'votar' && /^[0-9a-f]{64}$/.test(ruta[1] ?? '') ? ruta[1] : null
-  const dentroDeLaApp = sesion.fase === 'dentro' && !sesion.perfil.debeCambiarContrasena && sesion.perfil.terminosAceptados
+  // Al mirar como otra persona no se piden sus pasos pendientes (cambiar contraseña, aceptar términos): no son de quien mira.
+  const verComo = sesion.fase === 'dentro' && sesion.perfil.soloLectura
+  const dentroDeLaApp = sesion.fase === 'dentro' && (verComo || (!sesion.perfil.debeCambiarContrasena && sesion.perfil.terminosAceptados))
 
   let contenido: ReactNode
   let ancho = false
@@ -366,7 +373,7 @@ export default function App() {
     contenido = <Esqueleto forma="formulario" />
   } else if (sesion.fase === 'fuera') {
     contenido = <Ingreso aviso={sesion.aviso} onIngreso={setClaveIngreso} />
-  } else if (sesion.perfil.debeCambiarContrasena) {
+  } else if (sesion.perfil.debeCambiarContrasena && !verComo) {
     contenido = (
       <CambioContrasena
         perfil={sesion.perfil}
@@ -377,7 +384,7 @@ export default function App() {
         }}
       />
     )
-  } else if (!sesion.perfil.terminosAceptados) {
+  } else if (!sesion.perfil.terminosAceptados && !verComo) {
     // Una vez tras ingresar (y de nuevo solo si cambian los textos): aceptar términos y política de privacidad.
     contenido = <Aceptacion perfil={sesion.perfil} onListo={recargar} />
     ancho = true
@@ -387,6 +394,7 @@ export default function App() {
     return (
       <main className="screen gestion">
         <button className="saltar" type="button" onClick={() => document.getElementById('contenido')?.focus()}>Saltar al contenido</button>
+        {verComo && <AvisoVerComo perfil={sesion.perfil} />}
         <Barra perfil={sesion.perfil} avisos={avisos} online={online} />
         {gestion ? (
           <section key={sedeElegida} id="contenido" tabIndex={-1} className="panel panel-ancho">{gestion}</section>

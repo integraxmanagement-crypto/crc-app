@@ -94,9 +94,28 @@ export function clienteComo(token: string): SupabaseClient {
 export async function quienLlama(req: Request): Promise<{ usuario: User; token: string } | null> {
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
   if (!token) return null
-  const { data, error } = await clienteAdmin().auth.getUser(token)
+  const admin = clienteAdmin()
+  const { data, error } = await admin.auth.getUser(token)
   if (error || !data.user) return null
+  // «Ver como» (20/12/2026): una sesión abierta por el dueño para mirar como otra persona es de solo lectura.
+  // Estas funciones escriben con la clave privada y no pasan por el seguro de las tablas, así que aquí se rechaza la sesión entera.
+  const sesionId = idDeSesion(token)
+  if (sesionId) {
+    const { data: viendo } = await admin.from('ver_como_sesiones').select('session_id').eq('session_id', sesionId).maybeSingle()
+    if (viendo) return null
+  }
   return { usuario: data.user, token }
+}
+
+/** Identificador de la sesión de Supabase que va dentro del token (ya verificado por quien llama a esto). */
+export function idDeSesion(token: string): string | null {
+  try {
+    const carga = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const id = JSON.parse(atob(carga.padEnd(Math.ceil(carga.length / 4) * 4, '='))).session_id
+    return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id : null
+  } catch {
+    return null
+  }
 }
 
 /**

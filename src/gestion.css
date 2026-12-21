@@ -5299,3 +5299,117 @@ fieldset.field legend {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* «Ver como» (20/12/2026) */
+.vc {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.vc-ayuda {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.vc-vacio {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.vc-lista {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.vc-lista button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.75rem;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vc-lista button:hover:not(:disabled) {
+  border-color: var(--teal-ink);
+  background: rgb(var(--teal-rgb) / 0.08);
+}
+
+.vc-lista button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.vc-nombre {
+  font-weight: 600;
+}
+
+.vc-sub {
+  grid-column: 1;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.vc-doc {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vc-franja {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem max(1rem, env(safe-area-inset-right)) 0.55rem max(1rem, env(safe-area-inset-left));
+  background: var(--aviso-solid);
+  color: #1d1300;
+}
+
+.vc-franja p {
+  display: grid;
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.vc-franja p span {
+  font-size: 0.8125rem;
+}
+
+.vc-franja button {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 2px solid #1d1300;
+  border-radius: 10px;
+  background: transparent;
+  color: #1d1300;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vc-franja button:hover:not(:disabled) {
+  background: #1d1300;
+  color: var(--aviso-fuerte);
+}

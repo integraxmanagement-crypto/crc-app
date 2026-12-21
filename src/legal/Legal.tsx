@@ -1,6 +1,7 @@
 import { ArrowLeft, ShieldCheck } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { type Perfil, aceptarTerminos, salir } from '../sesion'
+import { atras } from '../ruta'
 import licencias from './licencias.json'
 import { Cookies, type Documento, ES_BORRADOR, Privacidad, TITULOS, Terminos, VERSION_TERMINOS } from './textos'
 
@@ -77,7 +78,7 @@ export function PieLegal() {
 export function PaginaLegal({ documento }: { documento: Documento }) {
   return (
     <article className="legal">
-      <button className="btn-link" type="button" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.hash = '/'))}>
+      <button className="btn-link" type="button" onClick={() => atras('/')}>
         <ArrowLeft size={16} aria-hidden="true" /> Volver
       </button>
       <h2>{TITULOS[documento]}</h2>

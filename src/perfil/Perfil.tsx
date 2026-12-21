@@ -1,7 +1,7 @@
 import { Esqueleto } from '../Esqueleto'
 import { SelectorLetra } from '../SelectorLetra'
 import { SelectorTema } from '../SelectorTema'
-import { ArrowLeft, Building2, ChevronDown, Database, Inbox, LogOut, UserRound, Users, Wifi, WifiOff } from 'lucide-react'
+import { ArrowLeft, Building2, ChevronDown, Database, Eye, Inbox, LifeBuoy, LogOut, UserRound, Users, Wifi, WifiOff } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Aviso, Dato, Seccion } from '../empresas/campos'
 import { DetalleEmpresa } from '../empresas/DetalleEmpresa'
@@ -9,6 +9,7 @@ import { conLimite, db, mensaje } from '../empresas/datos'
 import { type DbState, useDatabase, useMenu } from '../hooks'
 import { ir, atras } from '../ruta'
 import { type Perfil, esAdminDeEmpresa, salir } from '../sesion'
+import { DialogoVerComo } from './VerComo'
 
 /**
  * Botón «Perfil» de la barra superior (revisión de diseño, obs. 1): abre un menú con la información de la persona,
@@ -16,6 +17,7 @@ import { type Perfil, esAdminDeEmpresa, salir } from '../sesion'
  */
 export function MenuPerfil({ perfil }: { perfil: Perfil }) {
   const { abierto, setAbierto, caja } = useMenu<HTMLDivElement>()
+  const [verComo, setVerComo] = useState(false)
 
   const elegir = (accion: () => void) => () => {
     setAbierto(false)
@@ -57,11 +59,22 @@ export function MenuPerfil({ perfil }: { perfil: Perfil }) {
             <small>Tamaño de letra</small>
             <SelectorLetra />
           </div>
-          <button type="button" role="menuitem" onClick={elegir(() => void salir())}>
-            <LogOut size={18} aria-hidden="true" /> Cerrar sesión
+          {perfil.esDueno && !perfil.soloLectura && (
+            <button type="button" role="menuitem" onClick={elegir(() => setVerComo(true))}>
+              <Eye size={18} aria-hidden="true" /> Ver como…
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={elegir(() => ir('/reclamos'))}>
+            <LifeBuoy size={18} aria-hidden="true" /> Reclamos y consultas
           </button>
+          {!perfil.soloLectura && (
+            <button type="button" role="menuitem" onClick={elegir(() => void salir())}>
+              <LogOut size={18} aria-hidden="true" /> Cerrar sesión
+            </button>
+          )}
         </div>
       )}
+      {verComo && <DialogoVerComo onCerrar={() => setVerComo(false)} />}
     </div>
   )
 }
