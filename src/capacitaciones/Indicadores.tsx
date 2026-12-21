@@ -138,7 +138,7 @@ export function Indicadores({ perfil, temas, unidades }: { perfil: Perfil; temas
         ))}
       </div>
 
-      <h3 className="cap-subtitulo">Temario · {nombreGrupo}</h3>
+      <h3 className="cap-subtitulo">Indicadores · {nombreGrupo}</h3>
       <div className="tabla-scroll">
         <table className="tabla cap-tabla">
           <thead>

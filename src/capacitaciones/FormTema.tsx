@@ -65,7 +65,7 @@ function haciaServidor(e: Edicion): Pregunta {
 }
 
 /** Crear (id null) o editar un tema con su evaluación (pedido del dueño, 30/11/2026). */
-export function FormTema({ id, perfil, online }: { id: string | null; perfil: Perfil; online: boolean }) {
+export function FormTema({ id, perfil, online, anioInicial }: { id: string | null; perfil: Perfil; online: boolean; anioInicial?: number }) {
   const general = perfil.rolCodigo === 'admin_empresa'
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [unidades, setUnidades] = useState<Unidad[]>([])
@@ -75,6 +75,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
   const [guardando, setGuardando] = useState(false)
 
   const [titulo, setTitulo] = useState('')
+  const [anio, setAnio] = useState(anioInicial ?? new Date().getFullYear())
   const [descripcion, setDescripcion] = useState('')
   const [grupo, setGrupo] = useState('')
   const [sede, setSede] = useState<string>(general ? '' : (perfil.sedes[0]?.id ?? ''))
@@ -101,6 +102,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
         if (t) {
           const x = t.tema
           setTitulo(x.titulo)
+          setAnio(x.anio)
           setDescripcion(x.descripcion ?? '')
           setGrupo(x.grupo_id)
           setSede(x.sede_id ?? '')
@@ -172,7 +174,7 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
       return
     }
     const datos: DatosTema = {
-      titulo, descripcion, grupo_id: grupo, sede_id: sede || null, con_video: conVideo, video_url: conVideo ? url.trim() : '',
+      titulo, anio, descripcion, grupo_id: grupo, sede_id: sede || null, con_video: conVideo, video_url: conVideo ? url.trim() : '',
       obligatorio, nota_minima: Number(minima.replace(',', '.')), vigencia_meses: renueva ? Number(meses) : null,
       alcance: alcance === 'roles' ? { tipo: 'roles', roles } : alcance === 'areas' ? { tipo: 'areas', areas } : { tipo: 'todos' },
       preguntas: preguntas.map(haciaServidor),
@@ -205,6 +207,12 @@ export function FormTema({ id, perfil, online }: { id: string | null; perfil: Pe
         <label className="field">
           <span>Título</span>
           <input value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej.: Uso de extintores" required />
+        </label>
+        <label className="field">
+          <span>Año</span>
+          <select value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+            {[...new Set([anio, new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1, new Date().getFullYear() + 2])].sort().map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
         </label>
         <label className="field">
           <span>Descripción (opcional)</span>

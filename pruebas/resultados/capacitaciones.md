@@ -1,6 +1,6 @@
 # Prueba de Capacitaciones · paso 1 (base de datos y seguridad)
 
-Fecha: 2026-12-01T13:52:10.899Z · Base: crc-dev · Datos FICTICIOS · **111 de 111 correctas**
+Fecha: 2026-12-20T02:56:26.104Z · Base: crc-dev · Datos FICTICIOS · **111 de 111 correctas**
 
 ## 1. Grupos y quién crea temas
 

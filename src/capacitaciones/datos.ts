@@ -25,11 +25,13 @@ export type DatosTema = {
   nota_minima: number
   vigencia_meses: number | null
   alcance: Alcance
+  anio?: number
   preguntas: Pregunta[]
 }
 export type Grupo = { id: string; nombre: string; orden: number; vigente: boolean }
 export type Tema = {
   id: string
+  anio: number
   sede_id: string | null
   grupo_id: string
   titulo: string
@@ -90,6 +92,8 @@ export async function leerTema(id: string): Promise<{ tema: Tema; preguntas: Pre
 }
 
 export const guardarTema = (id: string | null, datos: DatosTema) => rpc<string>('cap_guardar_tema', { p_id: id, p_datos: datos })
+/** Copia un tema (con sus preguntas y respuestas) al año indicado; la copia queda inactiva. */
+export const copiarTema = (id: string, anio: number) => rpc<string>('cap_copiar_tema', { p_tema: id, p_anio: anio })
 export const cambiarEstado = (id: string, estado: 'lanzado' | 'inactivo') => rpc<void>('cap_cambiar_estado', { p_tema: id, p_estado: estado })
 
 /** Texto corto de a quién aplica un tema. */
