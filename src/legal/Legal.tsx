@@ -21,7 +21,7 @@ function Licencias() {
   return (
     <>
       <p>
-        Zenda.ia usa {licencias.length} librerías de software libre. Cada una pertenece a sus autores y se usa bajo su licencia, que permite incluirla en un producto
+        Centinel usa {licencias.length} librerías de software libre. Cada una pertenece a sus autores y se usa bajo su licencia, que permite incluirla en un producto
         como este a condición de reconocer a sus autores y entregar el texto de la licencia.
       </p>
       <p>
@@ -119,7 +119,7 @@ export function Aceptacion({ perfil, onListo }: { perfil: Perfil; onListo: () =>
         <ShieldCheck size={22} aria-hidden="true" /> Antes de continuar
       </h2>
       <p>
-        Hola, {perfil.apellidosNombres}. Para usar Zenda.ia necesitas leer y aceptar los términos y condiciones y la política de privacidad. Solo te lo pediremos de nuevo si cambian.
+        Hola, {perfil.apellidosNombres}. Para usar Centinel necesitas leer y aceptar los términos y condiciones y la política de privacidad. Solo te lo pediremos de nuevo si cambian.
       </p>
       <Borrador />
       {(['terminos', 'privacidad'] as const).map((d) => (
@@ -138,7 +138,7 @@ export function Aceptacion({ perfil, onListo }: { perfil: Perfil; onListo: () =>
         <label className="aceptacion-casilla">
           <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
           <span>
-            Leí y acepto los <b>términos y condiciones</b> y la <b>política de privacidad</b> de Zenda.ia.
+            Leí y acepto los <b>términos y condiciones</b> y la <b>política de privacidad</b> de Centinel.
           </span>
         </label>
       )}
@@ -182,7 +182,7 @@ export function AvisoCookies() {
       <div className="aviso-cookies-espacio" aria-hidden="true" />
       <aside className="aviso-cookies" role="region" aria-label="Aviso de cookies y almacenamiento">
         <p>
-          Zenda.ia no usa cookies de publicidad ni de seguimiento. Solo guarda en tu navegador lo necesario para funcionar (tu sesión, tus preferencias y las inspecciones sin señal).{' '}
+          Centinel no usa cookies de publicidad ni de seguimiento. Solo guarda en tu navegador lo necesario para funcionar (tu sesión, tus preferencias y las inspecciones sin señal).{' '}
           <a href="#/legal/cookies">Ver el detalle</a>
         </p>
         <button className="btn" type="button" onClick={entendido}>

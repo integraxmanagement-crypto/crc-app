@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
  *   2. agregar esa misma versión en la tabla terminos_versiones (con una migración).
  * Desde ese momento todas las personas vuelven a ver la pantalla de aceptación en su siguiente ingreso.
  */
-export const VERSION_TERMINOS = '2026-12-21-borrador'
+export const VERSION_TERMINOS = '2026-12-22-borrador'
 export const ES_BORRADOR = VERSION_TERMINOS.endsWith('borrador')
 
 // Datos del responsable: Walter Alonso Malpica León, persona natural con RUC (decisión del dueño, 21/12/2026). RUC dado por el dueño el 21/12/2026; domicilio dado por el dueño; el abogado confirma si coincide con el domicilio fiscal del RUC.
@@ -40,10 +40,10 @@ export function Privacidad() {
       <p className="legal-version">Versión {VERSION_TERMINOS}</p>
       <Parte titulo="1. Quién responde por tus datos">
         <p>
-          Zenda.ia es una aplicación de gestión de seguridad y salud en el trabajo. Su titular y operador es {AUTOR}, persona natural con RUC {RUC}, con domicilio en {DOMICILIO} («nosotros»).
+          Centinel es una aplicación de gestión de seguridad y salud en el trabajo. Su titular y operador es {AUTOR}, persona natural con RUC {RUC}, con domicilio en {DOMICILIO} («nosotros»).
         </p>
         <p>
-          La empresa donde trabajas (o que te contrató) decide qué datos tuyos se cargan en Zenda.ia y para qué: ella es la titular de ese banco de datos. Nosotros
+          La empresa donde trabajas (o que te contrató) decide qué datos tuyos se cargan en Centinel y para qué: ella es la titular de ese banco de datos. Nosotros
           tratamos esos datos por encargo suyo, siguiendo sus instrucciones. Para los datos de tu cuenta de acceso y del uso de la aplicación, los responsables somos nosotros.
         </p>
       </Parte>
@@ -130,7 +130,7 @@ export function Privacidad() {
         </p>
       </Parte>
       <Parte titulo="10. Menores de edad">
-        <p>Zenda.ia es una herramienta de trabajo y no está dirigida a menores de 18 años.</p>
+        <p>Centinel es una herramienta de trabajo y no está dirigida a menores de 18 años.</p>
       </Parte>
       <Parte titulo="11. Cambios">
         <p>Si cambiamos esta política, la aplicación te mostrará la nueva versión y te pedirá aceptarla antes de seguir.</p>
@@ -146,9 +146,9 @@ export function Terminos() {
   return (
     <>
       <p className="legal-version">Versión {VERSION_TERMINOS}</p>
-      <Parte titulo="1. Qué es Zenda.ia">
+      <Parte titulo="1. Qué es Centinel">
         <p>
-          Zenda.ia es una aplicación para gestionar la seguridad y salud en el trabajo: inspecciones, hallazgos y planes de acción, formatos y activos, programa anual, equipos de
+          Centinel es una aplicación para gestionar la seguridad y salud en el trabajo: inspecciones, hallazgos y planes de acción, formatos y activos, programa anual, equipos de
           protección, botiquines, capacitaciones y exámenes, documentos, estadísticas, elecciones del comité de seguridad y avisos de sismos. La ofrece {AUTOR}, persona natural con RUC {RUC}.
           Tu empresa la contrató y te dio una cuenta para usarla en tu trabajo.
         </p>
@@ -180,7 +180,7 @@ export function Terminos() {
       </Parte>
       <Parte titulo="5. Lo que la aplicación no hace">
         <ul>
-          <li>Zenda.ia ayuda a registrar y dar seguimiento; no reemplaza el criterio de las personas ni las obligaciones legales de tu empresa en seguridad y salud en el trabajo. Los cálculos de índices de seguridad y las fechas de vencimiento son una ayuda: tu empresa debe verificarlos.</li>
+          <li>Centinel ayuda a registrar y dar seguimiento; no reemplaza el criterio de las personas ni las obligaciones legales de tu empresa en seguridad y salud en el trabajo. Los cálculos de índices de seguridad y las fechas de vencimiento son una ayuda: tu empresa debe verificarlos.</li>
           <li>Los avisos de sismos usan datos públicos de terceros y son informativos: pueden llegar con demora o no llegar. No son un sistema de alerta temprana. Ante un sismo, sigue el plan de emergencia de tu empresa.</li>
           <li>Sin señal puedes llenar inspecciones, pero se guardan en tu equipo hasta que vuelva la conexión; si borras los datos del navegador antes, se pierden.</li>
         </ul>
@@ -214,7 +214,7 @@ export function Terminos() {
           Estos términos se rigen por las leyes del Perú. Consultas y reclamos: desde la aplicación, en «Reclamos y consultas» del menú Perfil (recibirás un número de seguimiento y la respuesta), o por escrito a {AUTOR}, en {DOMICILIO}.
         </p>
       </Parte>
-      <p className="nota">Zenda.ia © 2026 {AUTOR}.</p>
+      <p className="nota">Centinel © 2026 {AUTOR}.</p>
     </>
   )
 }
@@ -224,7 +224,7 @@ export function Cookies() {
     <>
       <Parte titulo="Qué guardamos en tu navegador">
         <p>
-          Zenda.ia <b>no usa cookies de publicidad ni de seguimiento</b>, y no comparte tu navegación con redes sociales ni con servicios de estadísticas. Solo guarda en tu
+          Centinel <b>no usa cookies de publicidad ni de seguimiento</b>, y no comparte tu navegación con redes sociales ni con servicios de estadísticas. Solo guarda en tu
           navegador lo necesario para funcionar:
         </p>
         <ul>
