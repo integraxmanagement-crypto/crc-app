@@ -50,5 +50,5 @@ if (dudosas.length) {
 mkdirSync(join(raiz, 'src/legal'), { recursive: true })
 writeFileSync(join(raiz, 'src/legal/licencias.json'), JSON.stringify(lista, null, 2) + '\n')
 writeFileSync(join(raiz, 'public/licencias-de-terceros.txt'),
-  `Zenda.ia usa las siguientes librerías de software libre. Cada una pertenece a sus autores y se distribuye bajo la licencia que se indica.\n\n${textos.join('\n')}`)
+  `Centinel usa las siguientes librerías de software libre. Cada una pertenece a sus autores y se distribuye bajo la licencia que se indica.\n\n${textos.join('\n')}`)
 console.log(`Licencias: ${lista.length} librerías de producción, todas con licencia permitida.`)

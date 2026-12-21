@@ -1,4 +1,4 @@
-Zenda.ia usa las siguientes librerías de software libre. Cada una pertenece a sus autores y se distribuye bajo la licencia que se indica.
+Centinel usa las siguientes librerías de software libre. Cada una pertenece a sus autores y se distribuye bajo la licencia que se indica.
 
 ==============================================================================
 @babel/runtime 7.29.10 — MIT
