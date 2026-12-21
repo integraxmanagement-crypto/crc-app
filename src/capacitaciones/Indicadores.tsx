@@ -6,6 +6,7 @@ import { ordenarUnidades } from '../inspecciones/ayudas'
 import type { Perfil } from '../sesion'
 import type { Unidad } from '../usuarios/datos'
 import { type FilaMatriz, type Tema, enlaceExamen, leerIntento, leerMatriz, nota, numeroDeIntento } from './datos'
+import { type FilaBarra, GraficoBarras, GraficoTotal } from './Graficos'
 import { pdfDeIntento } from './pdfExamen'
 
 type Conteo = { asignados: number; aprobados: number; revision: number }
@@ -15,7 +16,6 @@ const contar = (filas: FilaMatriz[]): Conteo => ({
   aprobados: filas.filter((f) => f.estado === 'aprobado').length,
   revision: filas.filter((f) => f.estado === 'en_revision').length,
 })
-const colorPct = (p: number | null) => (p === null ? 'cap-sin' : p >= 90 ? 'cap-alto' : p >= 60 ? 'cap-medio' : 'cap-bajo')
 const TODOS = '__todos__'
 
 /**
@@ -28,8 +28,15 @@ export function Indicadores({ perfil, temas, unidades }: { perfil: Perfil; temas
   const [error, setError] = useState<string | null>(null)
   const [sede, setSede] = useState('')
   const [area, setArea] = useState('')
-  const [grupo, setGrupo] = useState<string>(TODOS)
+  const [grupoElegido, setGrupoElegido] = useState<string>(TODOS)
+  const [desglose, setDesglose] = useState<'ninguno' | 'gerencia' | 'area'>('ninguno')
   const [verTrabajadores, setVerTrabajadores] = useState(false)
+  const lanzadosTodos = useMemo(() => temas.filter((t) => t.estado === 'lanzado'), [temas])
+  const hoy = new Date().getFullYear()
+  const anios = useMemo(() => [...new Set([...lanzadosTodos.map((t) => t.anio), hoy])].sort((a, b) => b - a), [lanzadosTodos, hoy])
+  // Año de partida: el actual si tiene temas lanzados; si no, el más reciente que los tenga.
+  const [anioElegido, setAnioElegido] = useState<number | null>(null)
+  const anio = anioElegido ?? (lanzadosTodos.some((t) => t.anio === hoy) ? hoy : (Math.max(...lanzadosTodos.map((t) => t.anio), hoy)))
 
   useEffect(() => {
     let vivo = true
@@ -42,8 +49,14 @@ export function Indicadores({ perfil, temas, unidades }: { perfil: Perfil; temas
     }
   }, [temas])
 
-  const lanzados = useMemo(() => temas.filter((t) => t.estado === 'lanzado'), [temas])
+  const lanzados = useMemo(() => lanzadosTodos.filter((t) => t.anio === anio), [lanzadosTodos, anio])
   const temaPorId = useMemo(() => new Map(lanzados.map((t) => [t.id, t])), [lanzados])
+  const opcionesGrupo = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const t of lanzados) m.set(t.grupo_id, t.cap_grupos?.nombre ?? 'Sin grupo')
+    return [...m.entries()].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }, [lanzados])
+  const grupo = grupoElegido === TODOS || opcionesGrupo.some((g) => g.id === grupoElegido) ? grupoElegido : TODOS
   // Área elegida con todas sus subáreas.
   const ramaArea = useMemo(() => {
     if (!area) return null
@@ -56,149 +69,136 @@ export function Indicadores({ perfil, temas, unidades }: { perfil: Perfil; temas
     return rama
   }, [area, unidades])
 
-  const filtradas = useMemo(
-    () =>
-      (filas ?? []).filter(
-        (f) =>
-          temaPorId.has(f.tema_id) &&
-          (!sede || f.sedes === null || f.sedes.includes(sede)) &&
-          (!ramaArea || (f.unidad_id !== null && ramaArea.has(f.unidad_id))),
-      ),
-    [filas, temaPorId, sede, ramaArea],
-  )
-  const obligatorias = filtradas.filter((f) => temaPorId.get(f.tema_id)?.obligatorio)
+  const temasDelGrupo = useMemo(() => lanzados.filter((t) => grupo === TODOS || t.grupo_id === grupo), [lanzados, grupo])
+  const filtradas = useMemo(() => {
+    const ids = new Set(temasDelGrupo.map((t) => t.id))
+    return (filas ?? []).filter(
+      (f) => ids.has(f.tema_id) && (!sede || f.sedes === null || f.sedes.includes(sede)) && (!ramaArea || (f.unidad_id !== null && ramaArea.has(f.unidad_id))),
+    )
+  }, [filas, temasDelGrupo, sede, ramaArea])
+  const obligatorias = useMemo(() => filtradas.filter((f) => temaPorId.get(f.tema_id)?.obligatorio), [filtradas, temaPorId])
   const general = contar(obligatorias)
 
-  const grupos = useMemo(() => {
-    const m = new Map<string, { nombre: string; filas: FilaMatriz[] }>()
-    for (const t of lanzados) if (t.obligatorio) m.set(t.grupo_id, m.get(t.grupo_id) ?? { nombre: t.cap_grupos?.nombre ?? 'Sin grupo', filas: [] })
-    for (const f of obligatorias) m.get(temaPorId.get(f.tema_id)!.grupo_id)?.filas.push(f)
-    return [...m.entries()].map(([id, g]) => ({ id, nombre: g.nombre, ...contar(g.filas) })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  }, [lanzados, obligatorias, temaPorId])
+  const barrasTema: FilaBarra[] = temasDelGrupo
+    .map((t) => ({ t, ...contar(filtradas.filter((f) => f.tema_id === t.id)) }))
+    .sort((a, b) => Number(b.t.obligatorio) - Number(a.t.obligatorio) || a.t.titulo.localeCompare(b.t.titulo, 'es'))
+    .map(({ t, ...c }) => ({ id: t.id, titulo: t.titulo, sub: t.obligatorio ? undefined : 'Opcional: no cuenta en el total', ...c }))
 
-  const temasDelGrupo = lanzados.filter((t) => grupo === TODOS || t.grupo_id === grupo)
-  const porTema = temasDelGrupo
-    .map((t) => ({ tema: t, ...contar(filtradas.filter((f) => f.tema_id === t.id)) }))
-    .sort((a, b) => Number(b.tema.obligatorio) - Number(a.tema.obligatorio) || a.tema.titulo.localeCompare(b.tema.titulo, 'es'))
+  // Cumplimiento por gerencia o por área: se sube desde la unidad de cada persona hasta el nivel pedido.
+  const barrasUnidad: FilaBarra[] = useMemo(() => {
+    if (desglose === 'ninguno') return []
+    const porId = new Map(unidades.map((u) => [u.id, u]))
+    const subir = (id: string | null, nivel: 'gerencia' | 'area') => {
+      let u = id ? porId.get(id) : undefined
+      while (u && u.nivel !== nivel) u = u.padre_id ? porId.get(u.padre_id) : undefined
+      return u
+    }
+    const grupos = new Map<string, { titulo: string; sub?: string; filas: FilaMatriz[] }>()
+    for (const f of obligatorias) {
+      const g = subir(f.unidad_id, 'gerencia')
+      const a = subir(f.unidad_id, 'area')
+      const clave = desglose === 'gerencia' ? (g?.id ?? '_sin') : (a?.id ?? (g ? `${g.id}_directo` : '_sin'))
+      const titulo = desglose === 'gerencia' ? (g?.nombre ?? 'Sin gerencia asignada') : (a?.nombre ?? (g ? `${g.nombre} (sin área)` : 'Sin área asignada'))
+      const e = grupos.get(clave) ?? { titulo, sub: desglose === 'area' && a && g ? g.nombre : undefined, filas: [] }
+      e.filas.push(f)
+      grupos.set(clave, e)
+    }
+    // Primero las de menor cumplimiento, para ver dónde falta más.
+    return [...grupos.entries()]
+      .map(([id, g]) => ({ id, titulo: g.titulo, sub: g.sub, ...contar(g.filas) }))
+      .sort((a, b) => (pct(a) ?? 101) - (pct(b) ?? 101) || a.titulo.localeCompare(b.titulo, 'es'))
+  }, [desglose, obligatorias, unidades])
+
   const arbol = useMemo(() => ordenarUnidades(unidades.filter((u) => u.vigente)), [unidades])
-  const nombreGrupo = grupo === TODOS ? 'Todos los grupos' : (grupos.find((g) => g.id === grupo)?.nombre ?? lanzados.find((t) => t.grupo_id === grupo)?.cap_grupos?.nombre ?? '')
+  const nombreGrupo = grupo === TODOS ? 'Todos los grupos' : (opcionesGrupo.find((g) => g.id === grupo)?.nombre ?? '')
 
   if (error) return <Aviso>{error}</Aviso>
   if (!filas) return <p className="nota">Calculando indicadores…</p>
-  if (!lanzados.length) return null
+  if (!lanzadosTodos.length) return <p className="nota">Todavía no hay temas lanzados: los indicadores aparecen cuando lances el primero.</p>
 
   return (
     <Seccion titulo="Indicadores de cumplimiento">
-      <div className="cap-filtros">
-        {perfil.sedes.length > 1 && (
+      <div className="cap-tf" role="search" aria-label="Filtrar indicadores">
+        <div className="cap-tf-grid">
           <label className="field">
-            <span>Sede</span>
-            <select value={sede} onChange={(e) => setSede(e.target.value)}>
-              <option value="">Todas mis sedes</option>
-              {perfil.sedes.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
+            <span>Año</span>
+            <select value={anio} onChange={(e) => setAnioElegido(Number(e.target.value))}>
+              {anios.map((a) => (
+                <option key={a} value={a}>{a}</option>
               ))}
             </select>
           </label>
-        )}
-        <label className="field">
-          <span>Área</span>
-          <select value={area} onChange={(e) => setArea(e.target.value)}>
-            <option value="">Todas las áreas</option>
-            {arbol.map((u) => (
-              <option key={u.id} value={u.id}>{`${'  '.repeat(u.profundidad)}${u.nombre}`}</option>
+          <label className="field">
+            <span>Grupo</span>
+            <select value={grupo} onChange={(e) => setGrupoElegido(e.target.value)}>
+              <option value={TODOS}>Todos los grupos</option>
+              {opcionesGrupo.map((g) => (
+                <option key={g.id} value={g.id}>{g.nombre}</option>
+              ))}
+            </select>
+          </label>
+          {perfil.sedes.length > 1 && (
+            <label className="field">
+              <span>Sede</span>
+              <select value={sede} onChange={(e) => setSede(e.target.value)}>
+                <option value="">Todas mis sedes</option>
+                {perfil.sedes.map((s) => (
+                  <option key={s.id} value={s.id}>{s.nombre}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="field">
+            <span>Área</span>
+            <select value={area} onChange={(e) => setArea(e.target.value)}>
+              <option value="">Todas las áreas</option>
+              {arbol.map((u) => (
+                <option key={u.id} value={u.id}>{`${'  '.repeat(u.profundidad)}${u.nombre}`}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="cap-tf-fila">
+          <span className="cap-tf-rotulo" id="cap-desglose">Desglosar por</span>
+          <div className="segmentos" role="group" aria-labelledby="cap-desglose">
+            {([['ninguno', 'Sin desglose'], ['gerencia', 'Gerencia'], ['area', 'Área']] as const).map(([v, t]) => (
+              <button key={v} type="button" aria-pressed={desglose === v} onClick={() => setDesglose(v)}>
+                {t}
+              </button>
             ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="cap-general">
-        <Medidor valor={pct(general)} grande />
-        <div>
-          <b>Cumplimiento general</b>
-          <p>
-            {general.asignados
-              ? `${general.aprobados} de ${general.asignados} capacitaciones obligatorias aprobadas${general.revision ? ` · ${general.revision} en revisión` : ''}`
-              : 'Con estos filtros no hay capacitaciones obligatorias asignadas.'}
-          </p>
+          </div>
         </div>
       </div>
 
-      <div className="cap-grupos" role="group" aria-label="Cumplimiento por grupo">
-        <button type="button" className={`cap-grupo${grupo === TODOS ? ' activo' : ''}`} aria-pressed={grupo === TODOS} onClick={() => setGrupo(TODOS)}>
-          <span className="cap-grupo-nombre">Todos</span>
-          <Medidor valor={pct(general)} />
-        </button>
-        {grupos.map((g) => (
-          <button key={g.id} type="button" className={`cap-grupo${grupo === g.id ? ' activo' : ''}`} aria-pressed={grupo === g.id} onClick={() => setGrupo(g.id)}>
-            <span className="cap-grupo-nombre">{g.nombre}</span>
-            <Medidor valor={pct(g)} />
-            <small>{g.aprobados} de {g.asignados}</small>
-          </button>
-        ))}
-      </div>
-
-      <h3 className="cap-subtitulo">Indicadores · {nombreGrupo}</h3>
-      <div className="tabla-scroll">
-        <table className="tabla cap-tabla">
-          <thead>
-            <tr>
-              <th>Tema</th>
-              <th>Asignados</th>
-              <th>Aprobados</th>
-              <th>En revisión</th>
-              <th>Cumplimiento</th>
-            </tr>
-          </thead>
-          <tbody>
-            {porTema.map(({ tema, ...c }) => (
-              <tr key={tema.id}>
-                <td>
-                  <b>{tema.titulo}</b>
-                  {!tema.obligatorio && <small className="cap-sub">Opcional: no cuenta en el indicador</small>}
-                </td>
-                <td>{c.asignados}</td>
-                <td>{c.aprobados}</td>
-                <td>{c.revision}</td>
-                <td>
-                  <Barra valor={pct(c)} />
-                </td>
-              </tr>
-            ))}
-            {!porTema.length && (
-              <tr>
-                <td colSpan={5} className="nota">Este grupo no tiene temas lanzados.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="acciones">
-        <button className="btn-sec" type="button" onClick={() => setVerTrabajadores(true)} disabled={!temasDelGrupo.length}>
-          <Users size={18} aria-hidden="true" /> Ver detalle por trabajador
-        </button>
-      </div>
+      {!lanzados.length ? (
+        <p className="nota">No hay temas lanzados del {anio}.</p>
+      ) : (
+        <>
+          <div className="cap-gr-panel">
+            <section className="cap-gr-tarjeta" aria-label="Cumplimiento total">
+              <h3 className="cap-subtitulo">Cumplimiento total · {nombreGrupo}</h3>
+              <GraficoTotal asignados={general.asignados} aprobados={general.aprobados} revision={general.revision} />
+            </section>
+            <section className="cap-gr-tarjeta" aria-label="Cumplimiento por tema">
+              <h3 className="cap-subtitulo">Cumplimiento por tema</h3>
+              <GraficoBarras filas={barrasTema} vacio="Este grupo no tiene temas lanzados." />
+            </section>
+          </div>
+          {desglose !== 'ninguno' && (
+            <section className="cap-gr-tarjeta" aria-label={`Cumplimiento por ${desglose}`}>
+              <h3 className="cap-subtitulo">Cumplimiento por {desglose === 'gerencia' ? 'gerencia' : 'área'}</h3>
+              <GraficoBarras filas={barrasUnidad} vacio="Con estos filtros no hay capacitaciones obligatorias asignadas." />
+            </section>
+          )}
+          <div className="acciones">
+            <button className="btn-sec" type="button" onClick={() => setVerTrabajadores(true)} disabled={!temasDelGrupo.length}>
+              <Users size={18} aria-hidden="true" /> Ver detalle por trabajador
+            </button>
+          </div>
+        </>
+      )}
       {verTrabajadores && <DetalleTrabajadores filas={filtradas} temas={temasDelGrupo} titulo={nombreGrupo} onCerrar={() => setVerTrabajadores(false)} />}
     </Seccion>
-  )
-}
-
-function Medidor({ valor, grande = false }: { valor: number | null; grande?: boolean }) {
-  return (
-    <span className={`cap-medidor ${colorPct(valor)}${grande ? ' cap-medidor-grande' : ''}`} style={{ ['--p' as string]: valor ?? 0 }}>
-      <span>{valor === null ? '—' : `${valor}%`}</span>
-    </span>
-  )
-}
-
-function Barra({ valor }: { valor: number | null }) {
-  return (
-    <span className="cap-barra-celda">
-      <span className={`cap-barra ${colorPct(valor)}`} aria-hidden="true">
-        <span style={{ width: `${valor ?? 0}%` }} />
-      </span>
-      <b>{valor === null ? '—' : `${valor}%`}</b>
-    </span>
   )
 }
 

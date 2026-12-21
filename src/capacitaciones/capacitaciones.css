@@ -772,3 +772,129 @@
   gap: 0.6rem;
   padding-top: 0.4rem;
 }
+
+/* Gráficos de Indicadores (20/12/2026) */
+.cap-tf-rotulo {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.cap-gr-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.cap-gr-tarjeta {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+.cap-gr-tarjeta .cap-subtitulo {
+  margin: 0;
+}
+.cap-gr-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin: 0;
+}
+.cap-gr-total svg {
+  width: 10rem;
+  height: 10rem;
+  flex: none;
+}
+.cap-gr-pista {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 20;
+}
+.cap-gr-trozo {
+  fill: none;
+  stroke-width: 20;
+}
+.cap-gr-pct {
+  fill: var(--ink);
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cap-gr-sub {
+  fill: var(--ink-2);
+  font-size: 0.6875rem;
+}
+.cap-gr-total figcaption {
+  display: grid;
+  gap: 0.5rem;
+  flex: 1 1 10rem;
+  color: var(--ink-2);
+}
+.cap-gr-leyenda {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+}
+.cap-gr-leyenda i {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.35rem;
+  border-radius: 3px;
+  vertical-align: -0.05rem;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.cap-gr-barras {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap-gr-fila-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.3rem;
+}
+.cap-gr-nombre,
+.cap-gr-valor {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.cap-gr-valor {
+  text-align: right;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.cap-gr-nombre small,
+.cap-gr-valor small {
+  color: var(--ink-3);
+}
+.cap-gr-pista-h {
+  display: block;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.cap-gr-pista-h > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c, var(--ink-3));
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cap-gr-pista-h > span {
+    transition: none;
+  }
+}
