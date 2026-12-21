@@ -1,4 +1,5 @@
-// Ingreso con registro de intentos y bloqueo temporal (opción B, aprobada el 22/10/2026).
+// Ingreso con registro de intentos y bloqueo (opción B, aprobada el 22/10/2026; desde el 21/12/2026: 3 fallos = 15 minutos,
+// 3 más = bloqueo permanente hasta una contraseña nueva dada por un administrador).
 // Toda verificación de contraseña de CRC pasa por aquí: el ingreso y el cambio de contraseña.
 import type { Session } from 'npm:@supabase/supabase-js@2.118.0'
 import { MENSAJE_MANTENIMIENTO, candadoListo, claveParaSupabase } from './candado.ts'
@@ -33,11 +34,22 @@ export async function intentarIngreso(tipo: string, numero: string, contrasena: 
   // Mientras no se anota el resultado real, la reserva cuenta como fallo. Si la reserva falla, no se prueba ninguna contraseña.
   const { data: reserva, error: errorReserva } = await admin.rpc('reservar_intento', { p_tipo: tipo, p_numero: numero, p_ip: ip })
   if (errorReserva || !reserva) return { tipo: 'error', estado: 502, mensaje: 'No se pudo ingresar. Intenta de nuevo en unos minutos.' }
-  if (reserva.hasta) {
-    const minutos = Math.max(1, Math.ceil((new Date(reserva.hasta).getTime() - Date.now()) / 60_000))
+  // Bloqueo permanente (21/12/2026): 6 fallos seguidos (3, 15 minutos de espera y 3 más). Solo se levanta cuando un
+  // administrador da una contraseña nueva a la persona.
+  if (reserva.permanente) {
     return {
       tipo: 'bloqueado', estado: 429,
-      mensaje: `Demasiados intentos fallidos. Por seguridad, espera ${minutos} minuto${minutos === 1 ? '' : 's'} e intenta de nuevo.`,
+      mensaje: 'Tu cuenta está bloqueada por seguridad. Pide a tu administrador de empresa o de sede que te dé una contraseña nueva.',
+    }
+  }
+  if (reserva.hasta) {
+    const minutos = Math.max(1, Math.ceil((new Date(reserva.hasta).getTime() - Date.now()) / 60_000))
+    const aviso = reserva.aviso_permanente
+      ? ' Si vuelves a equivocarte 3 veces más, tu cuenta quedará bloqueada y tendrás que pedir una contraseña nueva a tu administrador.'
+      : ''
+    return {
+      tipo: 'bloqueado', estado: 429,
+      mensaje: `Demasiados intentos fallidos. Por seguridad, espera ${minutos} minuto${minutos === 1 ? '' : 's'} e intenta de nuevo.${aviso}`,
     }
   }
   const intento = reserva.id as number

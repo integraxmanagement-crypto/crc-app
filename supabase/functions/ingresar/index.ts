@@ -1,5 +1,5 @@
 // Ingreso a CRC con tipo de documento, número y contraseña (tarea 3.1).
-// Anota cada intento y bloquea por 15 minutos tras 5 fallos con el mismo documento.
+// Anota cada intento y bloquea 15 minutos tras 3 fallos seguidos y de forma permanente tras 6 (hasta una contraseña nueva).
 import { MENSAJE_GENERICO, intentarIngreso, ipDe } from '../_compartido/ingreso.ts'
 import { leerJson, normalizarDocumento, responder } from '../_compartido/http.ts'
 

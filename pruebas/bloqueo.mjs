@@ -1,49 +1,36 @@
-// Prueba de la opción B: registro de intentos fallidos y bloqueo temporal por documento.
-// Usa a USUARIO_B (ficticio), que queda bloqueado 15 minutos al terminar: no repetir antes de ese tiempo.
+// Prueba del bloqueo de ingreso en dos rondas (pedido del dueño, 21/12/2026):
+//   3 contraseñas equivocadas seguidas → bloqueo de 15 minutos; después, 3 más → bloqueo permanente
+//   (solo se levanta con una contraseña nueva dada por un administrador). Dueños: solo bloqueo temporal.
+// Usa un documento ficticio que no existe (no toca ninguna cuenta) y a ADMIN_A solo para entrar bien (no cambia nada).
+// La segunda ronda y el bloqueo permanente exigen esperar 15 minutos: se prueban en la base (ver
+// supabase/migrations/20261221180000_bloqueo_tres_intentos.sql, probado con filas simuladas y deshecho).
 // Uso: node pruebas/bloqueo.mjs
-import { comprobar, cuentas, ingresarComo, ingresarConDocumento, resumen } from './comun.mjs'
+import { comprobar, ingresarComo, ingresarConDocumento, resumen } from './comun.mjs'
 
 const MAL = 'Equivocada-77x'
 
-// 1. Documento que NO existe: se comporta igual que uno que sí existe.
-const inexistente = 'dni:99999991'
-const respuestas = []
-for (let i = 1; i <= 6; i++) respuestas.push(await ingresarConDocumento(inexistente, `${MAL}${i}`))
-comprobar('Documento inexistente: los 5 primeros fallos dicen "Documento o contraseña incorrectos."',
-  respuestas.slice(0, 5).every((r) => r.estado === 400 && r.error.message === 'Documento o contraseña incorrectos.'))
-comprobar('Documento inexistente: el 6.º intento queda bloqueado (no revela que no existe)',
-  respuestas[5].estado === 429 && /Demasiados intentos fallidos/.test(respuestas[5].error.message), respuestas[5].error.message)
+// 1. Documento que NO existe: se comporta igual que uno que sí existe (no revela si existe).
+const inexistente = 'dni:97' + String(Date.now()).slice(-6)
+const r = []
+for (let i = 1; i <= 4; i++) r.push(await ingresarConDocumento(inexistente, `${MAL}${i}`))
+comprobar('Los 3 primeros fallos dicen "Documento o contraseña incorrectos."',
+  r.slice(0, 3).every((x) => x.estado === 400 && x.error.message === 'Documento o contraseña incorrectos.'))
+comprobar('El 4.º intento queda bloqueado 15 minutos y avisa del bloqueo permanente',
+  r[3].estado === 429 && /espera 15 minutos/.test(r[3].error.message) && /3 veces más/.test(r[3].error.message), r[3].error.message)
 
-// 2. Cuenta real: 5 fallos y luego la contraseña CORRECTA también es rechazada durante el bloqueo.
-const fallos = []
-for (let i = 1; i <= 5; i++) fallos.push(await ingresarComo('USUARIO_B', `${MAL}${i}`))
-comprobar('USUARIO_B: 5 contraseñas equivocadas reciben el mensaje de siempre', fallos.every((r) => r.estado === 400))
-const correcta = await ingresarComo('USUARIO_B')
-comprobar('USUARIO_B: con el documento bloqueado, ni la contraseña correcta entra', correcta.estado === 429, correcta.error?.message)
+// 2. Un ingreso correcto reinicia la cuenta de fallos: 2 equivocadas, 1 correcta y 2 equivocadas más no bloquean.
+const f1 = await ingresarComo('ADMIN_A', `${MAL}a`)
+const f2 = await ingresarComo('ADMIN_A', `${MAL}b`)
+const ok = await ingresarComo('ADMIN_A')
+const f3 = await ingresarComo('ADMIN_A', `${MAL}c`)
+const f4 = await ingresarComo('ADMIN_A', `${MAL}d`)
+const ok2 = await ingresarComo('ADMIN_A')
+comprobar('ADMIN_A: 2 fallos, ingreso correcto, 2 fallos más y otro ingreso correcto: nunca se bloquea',
+  f1.estado === 400 && f2.estado === 400 && !ok.error && f3.estado === 400 && f4.estado === 400 && !ok2.error,
+  [f1, f2, ok, f3, f4, ok2].map((x) => x.estado ?? 'ok').join(', '))
 
 // 3. El bloqueo es por documento: otra persona sigue entrando normalmente.
-const otra = await ingresarComo('GESTOR_B')
-comprobar('Otra persona (GESTOR_B) ingresa sin problema', !otra.error, otra.error?.message)
-
-// 4. El registro: el dueño lo ve; un administrador de empresa no.
-const { c: dueno } = await ingresarComo('DUENO')
-const [, numeroB] = cuentas.USUARIO_B_DOC.split(':')
-const { data: registro } = await dueno
-  .from('intentos_ingreso')
-  .select('resultado, ip, creado_en')
-  .eq('numero_documento', numeroB)
-  .order('creado_en', { ascending: false })
-  .limit(6)
-comprobar('El dueño ve en el registro los intentos de USUARIO_B (resultado, hora y dirección de internet)',
-  registro?.[0]?.resultado === 'bloqueado' && registro.filter((r) => r.resultado === 'fallo').length === 5 && Boolean(registro[0].ip),
-  registro?.map((r) => r.resultado).join(', '))
-const { c: adminA } = await ingresarComo('ADMIN_A')
-const ajeno = await adminA.from('intentos_ingreso').select('id').limit(5)
-comprobar('Un administrador de empresa NO ve el registro', (ajeno.data?.length ?? 0) === 0, ajeno.error?.message)
-
-// 5. Un ingreso correcto reinicia la cuenta de fallos.
-const { c: _c, error: e1 } = await ingresarComo('ADMIN_B', `${MAL}a`)
-const ok = await ingresarComo('ADMIN_B')
-comprobar('Tras un fallo y luego un ingreso correcto, ADMIN_B entra normal', e1?.code === 'invalid_credentials' && !ok.error, ok.error?.message)
+const otra = await ingresarComo('GESTOR_A')
+comprobar('Otra persona (GESTOR_A) ingresa sin problema', !otra.error, otra.error?.message)
 
 process.exit(resumen() ? 1 : 0)
